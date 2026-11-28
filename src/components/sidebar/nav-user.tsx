@@ -1,12 +1,12 @@
-"use client";
+"use client"
 
-import { useAuthActions } from "@convex-dev/auth/react";
-import { api } from "@convex/_generated/api";
-import { useQuery } from "convex/react";
-import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useAuthActions } from "@convex-dev/auth/react"
+import { api } from "@convex/_generated/api"
+import { useQuery } from "convex/react"
+import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,51 +15,55 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+} from "@/components/ui/sidebar"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 function userInitial(name: string | null, email: string | null) {
-  const trimmedName = name?.trim() ?? "";
+  const trimmedName = name?.trim() ?? ""
   if (trimmedName.length > 0) {
-    return trimmedName.charAt(0).toUpperCase();
+    return trimmedName.charAt(0).toUpperCase()
   }
-  const trimmedEmail = email?.trim() ?? "";
+  const trimmedEmail = email?.trim() ?? ""
   if (trimmedEmail.length > 0) {
-    return trimmedEmail.charAt(0).toUpperCase();
+    return trimmedEmail.charAt(0).toUpperCase()
   }
-  return "U";
+  return "U"
 }
 
 export function NavUser() {
-  const { isMobile, state } = useSidebar();
-  const pathname = usePathname();
-  const router = useRouter();
-  const { signOut } = useAuthActions();
-  const user = useQuery(api.users.me);
+  const { isMobile, state } = useSidebar()
+  const pathname = usePathname()
+  const router = useRouter()
+  const { signOut } = useAuthActions()
+  const user = useQuery(api.users.me)
 
   if (user === undefined) {
-    return <Skeleton className="h-11 w-full rounded-[var(--radius)]" />;
+    return <Skeleton className="h-11 w-full" />
   }
 
   if (user === null) {
-    return null;
+    return null
   }
 
-  const initial = userInitial(user.name, user.email);
-  const displayName = user.name ?? user.email ?? "Account";
-  const isAccountPage = pathname.startsWith("/account");
+  const initial = userInitial(user.name, user.email)
+  const displayName = user.name ?? user.email ?? "Account"
+  const isAccountPage = pathname.startsWith("/account")
 
   const handleSignOut = async () => {
-    await signOut();
-    router.push("/sign-in");
-  };
+    await signOut()
+    router.push("/sign-in")
+  }
 
   return (
     <SidebarMenu>
@@ -69,22 +73,23 @@ export function NavUser() {
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
+                  variant="user"
                   size="lg"
                   isActive={isAccountPage}
-                  className="h-11 rounded-[var(--radius)] border border-transparent px-2 transition-[background-color,border-color] duration-150 ease-out group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-sidebar-accent/70 data-[active=true]:border-sidebar-border data-[active=true]:bg-panel data-[state=open]:bg-sidebar-accent"
                 >
-                  <Avatar className="size-7 rounded-full border border-sidebar-border">
-                    <AvatarImage src={user.image ?? undefined} alt={displayName} />
-                    <AvatarFallback className="rounded-full bg-sidebar-accent font-mono text-[11px] font-medium text-foreground">
-                      {initial}
-                    </AvatarFallback>
+                  <Avatar bordered className="size-7">
+                    <AvatarImage
+                      src={user.image ?? undefined}
+                      alt={displayName}
+                    />
+                    <AvatarFallback variant="sidebar">{initial}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                    <span className="truncate text-[13px] font-medium text-foreground">
+                    <span className="truncate text-compact font-medium text-foreground">
                       {displayName}
                     </span>
                     {user.email !== null && (
-                      <span className="truncate text-[11px] text-muted-foreground">
+                      <span className="truncate text-label text-muted-foreground">
                         {user.email}
                       </span>
                     )}
@@ -93,30 +98,37 @@ export function NavUser() {
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
             </TooltipTrigger>
-            <TooltipContent side="right" align="center" hidden={state !== "collapsed" || isMobile}>
+            <TooltipContent
+              side="right"
+              align="center"
+              hidden={state !== "collapsed" || isMobile}
+            >
               {displayName}
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 overscroll-contain rounded-[var(--radius)] border-border bg-panel p-1"
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={6}
           >
-            <DropdownMenuLabel className="p-0 font-normal">
+            <DropdownMenuLabel variant="flush">
               <div className="flex items-center gap-2.5 px-2 py-1.5 text-left">
-                <Avatar className="size-7 rounded-full border border-border">
-                  <AvatarImage src={user.image ?? undefined} alt={displayName} />
-                  <AvatarFallback className="rounded-full bg-card font-mono text-[11px] font-medium text-foreground">
-                    {initial}
-                  </AvatarFallback>
+                <Avatar bordered className="size-7">
+                  <AvatarImage
+                    src={user.image ?? undefined}
+                    alt={displayName}
+                  />
+                  <AvatarFallback variant="panel">{initial}</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-[13px] font-medium text-foreground">
+                  <span className="truncate text-compact font-medium text-foreground">
                     {displayName}
                   </span>
                   {user.email !== null && (
-                    <span className="truncate text-[11px] text-muted-foreground">{user.email}</span>
+                    <span className="truncate text-label text-muted-foreground">
+                      {user.email}
+                    </span>
                   )}
                 </div>
               </div>
@@ -124,9 +136,8 @@ export function NavUser() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem
-                className="rounded-[3px]"
                 onClick={() => {
-                  router.push("/account");
+                  router.push("/account")
                 }}
               >
                 <BadgeCheck />
@@ -137,9 +148,8 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuItem
                 variant="destructive"
-                className="rounded-[3px]"
                 onClick={() => {
-                  void handleSignOut();
+                  void handleSignOut()
                 }}
               >
                 <LogOut />
@@ -150,5 +160,5 @@ export function NavUser() {
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
-  );
+  )
 }

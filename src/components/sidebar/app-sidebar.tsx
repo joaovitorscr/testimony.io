@@ -1,14 +1,19 @@
-"use client";
+"use client"
 
-import { LayoutIcon, LinkIcon, type LucideIcon, MessageCircleIcon } from "lucide-react";
-import type { Route } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { type ComponentProps, useState } from "react";
+import {
+  LayoutIcon,
+  LinkIcon,
+  type LucideIcon,
+  MessageCircleIcon,
+} from "lucide-react"
+import type { Route } from "next"
+import Image from "next/image"
+import Link from "next/link"
+import { type ComponentProps, useState } from "react"
 
-import { ProjectSettings } from "@/components/project-settings";
-import { NavUser } from "@/components/sidebar/nav-user";
-import { ProjectSwitcher } from "@/components/sidebar/project-switcher";
+import { ProjectSettings } from "@/components/project-settings"
+import { NavUser } from "@/components/sidebar/nav-user"
+import { ProjectSwitcher } from "@/components/sidebar/project-switcher"
 import {
   Sidebar,
   SidebarContent,
@@ -16,32 +21,32 @@ import {
   SidebarHeader,
   SidebarRail,
   SidebarTrigger,
-} from "@/components/ui/sidebar";
+} from "@/components/ui/sidebar"
 
-import { NavMain, NavProject } from "./nav-main";
+import { NavMain, NavProject } from "./nav-main"
 
 const navMainItems: {
-  title: string;
-  url: Route;
-  icon: LucideIcon;
+  title: string
+  url: Route
+  icon: LucideIcon
 }[] = [
   { title: "Testimonials", url: "/testimonials", icon: MessageCircleIcon },
   { title: "Collect", url: "/collect", icon: LinkIcon },
   { title: "Display", url: "/display", icon: LayoutIcon },
-];
+]
 
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
-  const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
+  const [projectSettingsOpen, setProjectSettingsOpen] = useState(false)
 
   return (
     <>
-      <Sidebar collapsible="icon" className="border-r border-sidebar-border" {...props}>
-        <SidebarHeader className="gap-0 p-0">
+      <Sidebar collapsible="icon" {...props}>
+        <SidebarHeader>
           <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
             <Link
               href="/testimonials"
               aria-label="Testimony.io home"
-              className="flex items-center rounded-[var(--radius)] outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              className="flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             >
               <Image
                 className="h-4.5 w-auto group-data-[collapsible=icon]:hidden dark:hidden"
@@ -77,7 +82,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
               />
             </Link>
             <SidebarTrigger
-              className="rounded-[var(--radius)] text-muted-foreground group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-foreground"
+              className="group-data-[collapsible=icon]:hidden"
               aria-label="Collapse sidebar"
             />
           </div>
@@ -87,21 +92,23 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
           </div>
         </SidebarHeader>
 
-        <SidebarContent className="gap-1 py-1">
+        <SidebarContent>
           <NavMain items={navMainItems} />
           <NavProject
             onOpenSettings={() => {
-              setProjectSettingsOpen(true);
+              setProjectSettingsOpen(true)
             }}
           />
         </SidebarContent>
 
-        <SidebarFooter className="border-t border-sidebar-border p-2">
+        <SidebarFooter>
           <NavUser />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
-      {projectSettingsOpen && <ProjectSettings onOpenChange={setProjectSettingsOpen} />}
+      {projectSettingsOpen && (
+        <ProjectSettings onOpenChange={setProjectSettingsOpen} />
+      )}
     </>
-  );
+  )
 }

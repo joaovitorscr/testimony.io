@@ -1,41 +1,65 @@
-"use client";
+"use client"
 
-import * as AvatarPrimitive from "@radix-ui/react-avatar";
-import * as React from "react";
+import * as AvatarPrimitive from "@radix-ui/react-avatar"
+import * as React from "react"
 
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils"
 
-function Avatar({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Root>) {
+function Avatar({
+  className,
+  bordered = false,
+  ...props
+}: React.ComponentProps<typeof AvatarPrimitive.Root> & {
+  bordered?: boolean
+}) {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
-      className={cn("relative flex size-8 shrink-0 overflow-hidden rounded-full", className)}
+      className={cn(
+        "relative flex size-8 shrink-0 overflow-hidden rounded-full",
+        bordered && "border border-border",
+        className
+      )}
       {...props}
     />
-  );
+  )
 }
 
-function AvatarImage({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+function AvatarImage({
+  className,
+  ...props
+}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn("aspect-square size-full", className)}
       {...props}
     />
-  );
+  )
 }
 
 function AvatarFallback({
   className,
+  variant = "default",
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+}: React.ComponentProps<typeof AvatarPrimitive.Fallback> & {
+  variant?: "default" | "muted" | "panel" | "sidebar" | "large"
+}) {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
-      className={cn("flex size-full items-center justify-center rounded-full bg-muted", className)}
+      className={cn(
+        "flex size-full items-center justify-center rounded-full font-mono text-label font-medium text-foreground",
+        variant === "default" && "bg-secondary",
+        variant === "muted" && "bg-muted",
+        variant === "panel" && "bg-card",
+        variant === "sidebar" && "bg-sidebar-accent",
+        variant === "large" && "bg-muted font-sans text-base",
+        className
+      )}
       {...props}
     />
-  );
+  )
 }
 
-export { Avatar, AvatarImage, AvatarFallback };
+export { Avatar, AvatarImage, AvatarFallback }

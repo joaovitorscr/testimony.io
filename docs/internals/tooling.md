@@ -30,7 +30,10 @@ checker.
   `shadcn/no-raw-colors`, `shadcn/no-arbitrary-values`,
   `shadcn/no-inline-styles`, `shadcn/require-static-classes`,
   `shadcn/no-unknown-classes`) against `@/components/ui`. Vendored files in
-  `src/components/ui/**` are exempted via overrides.
+  `src/components/ui/**` (and brand SVGs in `src/components/ui/svgs/**`),
+  Next.js `ImageResponse` icons (`icon.tsx`, `apple-icon.tsx`), and the
+  zero-Tailwind embed renderer (`src/app/(embed)/**`, `src/components/widgets/**`)
+  are exempted via overrides.
 - **Local plugin (`oxlint-plugin/index.ts`):** `testimony/no-comments` bans
   narration comments (allowing JSDoc, directives with `-- <reason>`, links, and
   license headers).

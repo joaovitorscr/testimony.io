@@ -1,12 +1,16 @@
-"use client";
+"use client"
 
-import { type Control, Controller } from "react-hook-form";
+import { type Control, Controller } from "react-hook-form"
 
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Spinner } from "@/components/ui/spinner";
-import type { SlugStatus } from "@/hooks/use-slug-availability";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import { Spinner } from "@/components/ui/spinner"
+import type { SlugStatus } from "@/hooks/use-slug-availability"
 
 /** Project name input plus the read-only slug derived from it. */
 export function ProjectNameFields({
@@ -15,10 +19,10 @@ export function ProjectNameFields({
   slug,
   status,
 }: {
-  control: Control<{ name: string }>;
-  idPrefix: string;
-  slug: string;
-  status: SlugStatus;
+  control: Control<{ name: string }>
+  idPrefix: string
+  slug: string
+  status: SlugStatus
 }) {
   return (
     <>
@@ -54,11 +58,14 @@ export function ProjectNameFields({
           id={`${idPrefix}-slug`}
           value={slug}
           placeholder="my-awesome-project"
-          className="bg-muted/40 font-mono text-[13px]"
+          tone="muted"
+          mono
           aria-invalid={status === "taken"}
         />
-        {status === "taken" && <FieldError>This project URL is already taken</FieldError>}
+        {status === "taken" && (
+          <FieldError>This project URL is already taken</FieldError>
+        )}
       </Field>
     </>
-  );
+  )
 }

@@ -1,12 +1,12 @@
-"use client";
+"use client"
 
-import { api } from "@convex/_generated/api";
-import { useMutation } from "convex/react";
-import { ArchiveIcon, CheckIcon, Trash2Icon, UndoIcon } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { api } from "@convex/_generated/api"
+import { useMutation } from "convex/react"
+import { ArchiveIcon, CheckIcon, Trash2Icon, UndoIcon } from "lucide-react"
+import { useState } from "react"
+import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogClose,
@@ -15,34 +15,34 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 
-import type { Testimonial } from "./testimonial-card";
+import type { Testimonial } from "./testimonial-card"
 
-type Status = Testimonial["status"];
+type Status = Testimonial["status"]
 
 const DONE: Record<Status, string> = {
   approved: "Approved. It joins your widget within about a minute.",
   archived: "Archived. It leaves your widget within about a minute.",
   pending: "Moved back to pending.",
-};
+}
 
 function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
-  const [open, setOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const remove = useMutation(api.testimonials.remove);
+  const [open, setOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const remove = useMutation(api.testimonials.remove)
 
   const handleDelete = async () => {
-    setIsDeleting(true);
+    setIsDeleting(true)
     try {
-      await remove({ id: testimonial._id });
-      setOpen(false);
-      toast.success("Testimonial deleted");
+      await remove({ id: testimonial._id })
+      setOpen(false)
+      toast.success("Testimonial deleted")
     } catch {
-      toast.error("Couldn't delete the testimonial");
+      toast.error("Couldn't delete the testimonial")
     }
-    setIsDeleting(false);
-  };
+    setIsDeleting(false)
+  }
 
   return (
     <>
@@ -51,7 +51,7 @@ function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
         variant="destructive-ghost"
         size="sm"
         onClick={() => {
-          setOpen(true);
+          setOpen(true)
         }}
       >
         <Trash2Icon data-icon="inline-start" />
@@ -62,7 +62,8 @@ function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
           <DialogHeader>
             <DialogTitle>Delete this testimonial?</DialogTitle>
             <DialogDescription>
-              {testimonial.customerName}&apos;s testimonial and photo are deleted for good.
+              {testimonial.customerName}&apos;s testimonial and photo are
+              deleted for good.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -77,7 +78,7 @@ function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
               size="sm"
               disabled={isDeleting}
               onClick={() => {
-                void handleDelete();
+                void handleDelete()
               }}
             >
               Delete
@@ -86,61 +87,71 @@ function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
         </DialogContent>
       </Dialog>
     </>
-  );
+  )
 }
 
 /** The review buttons for a testimonial, depending on where it is now. */
-export function TestimonialActions({ testimonial }: { testimonial: Testimonial }) {
-  const setStatus = useMutation(api.testimonials.setStatus);
+export function TestimonialActions({
+  testimonial,
+}: {
+  testimonial: Testimonial
+}) {
+  const setStatus = useMutation(api.testimonials.setStatus)
 
   const update = async (status: Status) => {
     try {
-      await setStatus({ id: testimonial._id, status });
-      return true;
+      await setStatus({ id: testimonial._id, status })
+      return true
     } catch {
-      toast.error("Couldn't update the testimonial");
-      return false;
+      toast.error("Couldn't update the testimonial")
+      return false
     }
-  };
+  }
 
   const move = async (status: Status) => {
-    const previous = testimonial.status;
+    const previous = testimonial.status
     if (await update(status)) {
       toast.success(DONE[status], {
         action: {
           label: "Undo",
           onClick: () => {
-            void update(previous);
+            void update(previous)
           },
         },
-      });
+      })
     }
-  };
+  }
 
   const button = (status: Status, label: string, primary = false) => {
-    const Icon = { approved: CheckIcon, archived: ArchiveIcon, pending: UndoIcon }[status];
+    const Icon = {
+      approved: CheckIcon,
+      archived: ArchiveIcon,
+      pending: UndoIcon,
+    }[status]
     return (
       <Button
         key={status}
         type="button"
-        variant={primary ? "default" : "ghost"}
+        variant={primary ? "default" : "ghost-muted"}
         size="sm"
-        className={primary ? undefined : "text-muted-foreground"}
         onClick={() => {
-          void move(status);
+          void move(status)
         }}
       >
         <Icon data-icon="inline-start" />
         {label}
       </Button>
-    );
-  };
+    )
+  }
 
   if (testimonial.status === "pending") {
-    return [button("approved", "Approve", true), button("archived", "Archive")];
+    return [button("approved", "Approve", true), button("archived", "Archive")]
   }
   if (testimonial.status === "approved") {
-    return button("archived", "Archive");
+    return button("archived", "Archive")
   }
-  return [button("approved", "Approve"), <DeleteButton key="delete" testimonial={testimonial} />];
+  return [
+    button("approved", "Approve"),
+    <DeleteButton key="delete" testimonial={testimonial} />,
+  ]
 }

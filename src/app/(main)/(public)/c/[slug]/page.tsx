@@ -1,28 +1,29 @@
-import { api } from "@convex/_generated/api";
-import { DEFAULT_PROMPT } from "@convex/lib/collect";
-import { fetchQuery } from "convex/nextjs";
-import type { Metadata } from "next";
-import { cache } from "react";
+import { api } from "@convex/_generated/api"
+import { DEFAULT_PROMPT } from "@convex/lib/collect"
+import { fetchQuery } from "convex/nextjs"
+import type { Metadata } from "next"
+import { cache } from "react"
 
-import { CollectStatus } from "./_components/collect-status";
-import { TestimonialForm } from "./_components/testimonial-form";
+import { CollectStatus } from "./_components/collect-status"
+import { TestimonialForm } from "./_components/testimonial-form"
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }> }
 
-// Shared by the metadata and the page, so one visit makes one query.
-const getForm = cache(async (slug: string) => fetchQuery(api.collect.getForm, { slug }));
+const getForm = cache(async (slug: string) =>
+  fetchQuery(api.collect.getForm, { slug })
+)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const form = await getForm(slug);
+  const { slug } = await params
+  const form = await getForm(slug)
   return form.status === "not-found"
     ? { title: "Page not found" }
-    : { title: `Share your experience with ${form.project.name}` };
+    : { title: `Share your experience with ${form.project.name}` }
 }
 
 export default async function CollectionPage({ params }: Props) {
-  const { slug } = await params;
-  const form = await getForm(slug);
+  const { slug } = await params
+  const form = await getForm(slug)
 
   if (form.status !== "ok") {
     return (
@@ -30,15 +31,19 @@ export default async function CollectionPage({ params }: Props) {
         status={form.status}
         projectName={form.status === "paused" ? form.project.name : undefined}
       />
-    );
+    )
   }
 
-  const { name, prompt } = form.project;
+  const { name, prompt } = form.project
   return (
     <main className="flex min-h-svh w-full justify-center bg-background px-4 py-10 md:py-20">
       <div className="w-full max-w-lg">
-        <TestimonialForm slug={slug} projectName={name} prompt={prompt ?? DEFAULT_PROMPT} />
+        <TestimonialForm
+          slug={slug}
+          projectName={name}
+          prompt={prompt ?? DEFAULT_PROMPT}
+        />
       </div>
     </main>
-  );
+  )
 }

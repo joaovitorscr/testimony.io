@@ -1,15 +1,20 @@
-import { ArrowUpRightIcon } from "lucide-react";
-import Image from "next/image";
+import { ArrowUpRightIcon } from "lucide-react"
+import Image from "next/image"
 
-import { env } from "@/env";
+import { env } from "@/env"
 
-import { LoginForm } from "./_components/login-form";
+import { LoginForm } from "./_components/login-form"
 
 const QUEUE = [
-  { name: "Maya R.", role: "Founder, Tidepool", status: "Approved", live: true },
+  {
+    name: "Maya R.",
+    role: "Founder, Tidepool",
+    status: "Approved",
+    live: true,
+  },
   { name: "Daniel K.", role: "Staff engineer", status: "Pending", live: false },
   { name: "Priya S.", role: "Head of Support", status: "Approved", live: true },
-];
+]
 
 export default function LoginPage() {
   return (
@@ -47,33 +52,33 @@ export default function LoginPage() {
 
         <section
           aria-label="Product preview"
-          className="flex items-center justify-center rounded-[4px] cursory-wash p-5 sm:p-12"
+          className="flex items-center justify-center rounded-md cursory-wash p-5 sm:p-12"
         >
-          <div className="w-full max-w-[640px] overflow-hidden rounded-[10px] bg-chrome shadow-window">
+          <div className="w-full max-w-[640px] overflow-hidden rounded-window bg-chrome shadow-window">
             <div className="flex h-[34px] items-center gap-3 border-b border-border px-3">
               <span aria-hidden="true" className="flex items-center gap-1.5">
                 <span className="size-[9px] rounded-full bg-foreground/20" />
                 <span className="size-[9px] rounded-full bg-foreground/20" />
                 <span className="size-[9px] rounded-full bg-foreground/20" />
               </span>
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-label text-muted-foreground">
                 testimony.io/testimonials
               </span>
             </div>
 
             <div className="flex flex-col gap-6 bg-panel p-5 sm:p-8">
               <figure className="flex flex-col gap-3">
-                <blockquote className="font-serif text-[21px] leading-[1.3] tracking-[-0.01em] text-balance text-foreground">
-                  “We pasted one link into our onboarding email. A week later the landing page had
-                  twelve real quotes on it.”
+                <blockquote className="font-serif text-quote leading-quote tracking-snug text-balance text-foreground">
+                  “We pasted one link into our onboarding email. A week later
+                  the landing page had twelve real quotes on it.”
                 </blockquote>
-                <figcaption className="font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
+                <figcaption className="font-mono text-label tracking-label text-muted-foreground uppercase">
                   Maya R. — Tidepool
                 </figcaption>
               </figure>
 
               <div className="flex flex-col">
-                <p className="border-b border-border pb-2 font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                <p className="border-b border-border pb-2 font-mono text-label font-medium tracking-label text-muted-foreground uppercase">
                   Review queue
                 </p>
                 <ul>
@@ -83,9 +88,10 @@ export default function LoginPage() {
                       className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-b-0"
                     >
                       <span className="min-w-0 truncate text-sm text-foreground">
-                        {name} <span className="text-muted-foreground">· {role}</span>
+                        {name}{" "}
+                        <span className="text-muted-foreground">· {role}</span>
                       </span>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[2px] bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
                         <span
                           aria-hidden="true"
                           className={
@@ -105,5 +111,5 @@ export default function LoginPage() {
         </section>
       </div>
     </main>
-  );
+  )
 }
