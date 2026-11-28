@@ -95,8 +95,8 @@ export function DevPasswordForm({ disabled }: { disabled: boolean }) {
         void submit(event);
       }}
     >
-      <FieldGroup>
-        <Field>
+      <FieldGroup className="gap-4">
+        <Field className="gap-1.5">
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
             id="email"
@@ -110,7 +110,7 @@ export function DevPasswordForm({ disabled }: { disabled: boolean }) {
             }}
           />
         </Field>
-        <Field data-invalid={error !== null}>
+        <Field className="gap-1.5" data-invalid={error !== null}>
           <FieldLabel htmlFor="password">Password</FieldLabel>
           <Input
             id="password"
@@ -126,7 +126,7 @@ export function DevPasswordForm({ disabled }: { disabled: boolean }) {
             aria-invalid={error !== null}
           />
           {error === null ? (
-            <FieldDescription>
+            <FieldDescription className="text-xs">
               Development only. A new email creates its account on first sign-in.
             </FieldDescription>
           ) : (

@@ -90,7 +90,7 @@ export function LoginForm({
   const busy = pending !== null || isLoading || isAuthenticated;
 
   return (
-    <div className={cn("flex flex-col gap-8", className)} {...props}>
+    <div className={cn("flex flex-col", devPassword ? "gap-6" : "gap-8", className)} {...props}>
       <div className="flex flex-col gap-3">
         <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
           Sign in
@@ -140,7 +140,9 @@ export function LoginForm({
 
       {devPassword && (
         <>
-          <FieldSeparator>or</FieldSeparator>
+          <FieldSeparator className="font-mono text-[11px] tracking-[0.12em] uppercase">
+            or · dev only
+          </FieldSeparator>
           <DevPasswordForm disabled={busy} />
         </>
       )}
