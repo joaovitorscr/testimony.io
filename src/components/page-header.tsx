@@ -6,6 +6,7 @@ import { useProject } from "@/components/project-context"
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 
 const SECTIONS: Partial<Record<string, string>> = {
+  "": "Dashboard",
   testimonials: "Testimonials",
   collect: "Collect",
   display: "Display",

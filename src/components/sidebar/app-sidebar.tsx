@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  LayoutDashboardIcon,
   LayoutIcon,
   LinkIcon,
   type LucideIcon,
@@ -30,6 +31,7 @@ const navMainItems: {
   url: Route
   icon: LucideIcon
 }[] = [
+  { title: "Dashboard", url: "/", icon: LayoutDashboardIcon },
   { title: "Testimonials", url: "/testimonials", icon: MessageCircleIcon },
   { title: "Collect", url: "/collect", icon: LinkIcon },
   { title: "Display", url: "/display", icon: LayoutIcon },
@@ -44,7 +46,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
         <SidebarHeader>
           <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
             <Link
-              href="/testimonials"
+              href="/"
               aria-label="Testimony.io home"
               className="flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             >

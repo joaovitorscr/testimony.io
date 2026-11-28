@@ -23,7 +23,7 @@ export default convexAuthNextjsProxy(async (request, { isAuthenticated }) => {
     return nextjsProxyRedirect(request, "/sign-in")
   }
   if (isAuthPage && authed) {
-    return nextjsProxyRedirect(request, "/testimonials")
+    return nextjsProxyRedirect(request, "/")
   }
   return NextResponse.next()
 })

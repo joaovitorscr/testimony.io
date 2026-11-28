@@ -171,12 +171,12 @@ export function OnboardingScreen() {
   const project = useQuery(api.projects.current)
   const { form, name, slug, status, onSubmit, canSubmit } =
     useCreateProjectForm(() => {
-      router.replace("/testimonials")
+      router.replace("/")
     })
 
   useEffect(() => {
     if (isAuthenticated && project !== undefined && project !== null) {
-      router.replace("/testimonials")
+      router.replace("/")
     }
   }, [isAuthenticated, project, router])
 

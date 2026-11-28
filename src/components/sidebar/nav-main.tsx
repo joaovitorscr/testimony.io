@@ -44,7 +44,8 @@ export function NavMain({
       <SidebarGroupLabel>Workspace</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
-          const isActive = pathname.startsWith(item.url)
+          const isActive =
+            item.url === "/" ? pathname === "/" : pathname.startsWith(item.url)
           const showPending =
             item.url === "/testimonials" && pendingLabel !== null
           const tooltip = showPending

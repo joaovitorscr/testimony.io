@@ -65,15 +65,16 @@ carry cookies and the CDN can cache them.
 
 ## Dashboard
 
-Three pages, in the order a new project uses them:
+Four pages, starting with an overview and following the order a project uses them:
 
-| Page         | Route           | What it does                                                              |
-| ------------ | --------------- | ------------------------------------------------------------------------- |
-| Testimonials | `/testimonials` | Review queue: Pending, Approved, Archived tabs. First run shows the link. |
-| Collect      | `/collect`      | The collection link, the "accept new testimonials" switch, the question.  |
-| Display      | `/display`      | Widget settings, live preview, the embed snippet, and the API example.    |
+| Page         | Route           | What it does                                                                       |
+| ------------ | --------------- | ---------------------------------------------------------------------------------- |
+| Dashboard    | `/`             | First-page overview: status metrics, inline pending review, link, widget snapshot. |
+| Testimonials | `/testimonials` | Review queue: Pending, Approved, Archived tabs. First run shows the link.          |
+| Collect      | `/collect`      | The collection link, the "accept new testimonials" switch, the question.           |
+| Display      | `/display`      | Widget settings, live preview, the embed snippet, and the API example.             |
 
-`/` redirects to `/testimonials`. Signed-in users with no project yet are
+`/` renders the Dashboard directly. Signed-in users with no project yet are
 redirected to `/onboarding`, a dedicated full-page screen for creating their
 first project. Project rename lives in the sidebar's Settings dialog. Widget
 settings are `layout` (grid or list), `order` (newest or oldest), `theme`

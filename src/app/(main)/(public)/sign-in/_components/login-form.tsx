@@ -68,7 +68,7 @@ export function LoginForm({
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace("/testimonials")
+      router.replace("/")
     }
   }, [isAuthenticated, router])
 

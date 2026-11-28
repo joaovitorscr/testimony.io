@@ -11,7 +11,6 @@ const config: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/", destination: "/testimonials", permanent: false },
       { source: "/sign-up/:path*", destination: "/sign-in", permanent: false },
     ]
   },
