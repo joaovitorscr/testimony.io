@@ -1,16 +1,29 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "endOfLine": "lf",
+  "semi": false,
+  "singleQuote": false,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "printWidth": 80,
   "sortImports": true,
+  "sortPackageJson": false,
   "sortTailwindcss": {
     "stylesheet": "./src/styles/globals.css",
     "functions": ["cn", "cva"]
   },
   "ignorePatterns": [
     "convex/_generated/**",
-    "pnpm-lock.yaml",
+    ".next/**",
+    "dist/",
+    "node_modules/",
+    "coverage/",
+    "generated/",
     ".agents/**",
     ".claude/**",
     "agent/**",
+    "pnpm-lock.yaml",
+    ".pnpm-store/",
     "skills-lock.json"
   ]
 }

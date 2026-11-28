@@ -15,36 +15,32 @@ checker.
 
 ## Linting (oxlint)
 
-`.oxlintrc.json` turns on every category (`correctness`, `suspicious`,
-`pedantic`, `perf`, `style`, `restriction`, `nursery`) as errors, for every
-plugin that applies: TypeScript (type-aware), unicorn, oxc, import, React,
-React perf, Next.js, jsx-a11y, promise, node, JSDoc, and Vitest for test files.
+`.oxlintrc.json` mirrors ConnectVistoriasIA's ruleset:
 
-A rule is only turned off for one of these reasons, each noted next to it in
-the config:
-
-- **Contradictions.** Some rules demand opposite things, such as
-  `import/no-default-export` and `import/prefer-default-export`, or
-  `promise-function-async` and `require-await`. We keep one side.
-- **Framework requirements.** Next.js pages and configs need default exports,
-  the automatic JSX runtime makes `react-in-jsx-scope` obsolete, the React
-  Compiler memoizes props, and the `oxc/no-*` syntax bans target old runtimes.
-- **AGENTS.md.** Inferred types over annotations, so explicit return types and
-  readonly parameter types are off.
-- **No real constraint.** `sort-keys`, `no-magic-numbers`, and
-  `react/jsx-max-depth` would only churn code.
-
-Rules that only needed tuning keep running with options instead, for example
-the complexity budgets (`max-lines-per-function` 150, `max-statements` 20,
-`max-lines` 300). Fix the code before you reach for a disable comment; if a
-rule really contradicts the task, change the config with a reason.
-
-`src/components/ui/.oxlintrc.json` exempts vendored shadcn files from a few
-upstream design choices so they can be updated with `shadcn add`.
+- **Categories:** `correctness` as errors, `suspicious` and `perf` as warnings,
+  across `eslint`, `typescript`, `unicorn`, `oxc`, `react`, `jsx-a11y`, and
+  `import`.
+- **React & correctness rules:** React Compiler-style rules (`react/purity`,
+  `react/refs`, `react/immutability`, `react/set-state-in-effect`,
+  `react/exhaustive-effect-dependencies`, `react/memo-dependencies`,
+  `react/static-components`, `react/capitalized-calls`,
+  `react/no-array-index-key`, `react/no-unstable-nested-components`) and tight
+  correctness rules are enforced as errors.
+- **`@shadcn/lint`:** enforces shadcn component usage (`shadcn/no-restyle`,
+  `shadcn/no-raw-colors`, `shadcn/no-arbitrary-values`,
+  `shadcn/no-inline-styles`, `shadcn/require-static-classes`,
+  `shadcn/no-unknown-classes`) against `@/components/ui`. Vendored files in
+  `src/components/ui/**` are exempted via overrides.
+- **Local plugin (`oxlint-plugin/index.ts`):** `testimony/no-comments` bans
+  narration comments (allowing JSDoc, directives with `-- <reason>`, links, and
+  license headers).
+- **`reportUnusedDisableDirectives: "error"`:** flags stale lint suppressions.
 
 ## Formatting (oxfmt)
 
-`.oxfmtrc.json` sorts imports and Tailwind classes (including inside `cn()` and
+`.oxfmtrc.json` formats with LF line endings, no semicolons (`semi: false`),
+double quotes, 2-space indentation, ES5 trailing commas, 80-column print width,
+import sorting, and Tailwind class sorting (including inside `cn()` and
 `cva()`). Oxlint's `sort-imports` is off so the two never disagree.
 
 ## Type checking

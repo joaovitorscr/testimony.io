@@ -32,7 +32,7 @@ Run development commands from the repository root so it can leverage vite plus
 - Use the smallest proof that the change works. Do not run every check in both layers unless I ask; CI owns the full suite.
 - After making changes, run `pnpm run lint` and fix all errors.
 - Other checks: `pnpm typecheck`, `pnpm test`, `pnpm format:check`.
-- Every oxlint category is on. Turn a rule off only for a contradiction, a framework requirement, or AGENTS.md, with the reason next to it in `.oxlintrc.json`.
+- Oxlint runs `correctness` as error, `suspicious` and `perf` as warn, plus `@shadcn/lint` and the local `testimony/no-comments` plugin (see `docs/internals/tooling.md`).
 
 ## Pull Requests
 
