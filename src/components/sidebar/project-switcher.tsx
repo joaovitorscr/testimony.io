@@ -6,7 +6,7 @@ import { useMutation } from "convex/react";
 import { CheckIcon, ChevronsUpDown, Plus } from "lucide-react";
 import { useState } from "react";
 
-import { OnboardingDialog } from "@/components/onboarding-dialog";
+import { CreateProjectDialog } from "@/components/create-project-dialog";
 import { useProject } from "@/components/project-context";
 import {
   DropdownMenu,
@@ -135,7 +135,7 @@ export function ProjectSwitcher() {
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
-      <OnboardingDialog open={showNewProjectDialog} onOpenChange={setShowNewProjectDialog} />
+      {showNewProjectDialog && <CreateProjectDialog onOpenChange={setShowNewProjectDialog} />}
     </SidebarMenu>
   );
 }

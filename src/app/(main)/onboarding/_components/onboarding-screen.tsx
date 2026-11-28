@@ -1,0 +1,227 @@
+"use client";
+
+import { useAuthActions } from "@convex-dev/auth/react";
+import { api } from "@convex/_generated/api";
+import { useConvexAuth, useQuery } from "convex/react";
+import { ArrowRightIcon, Loader2Icon, LogOutIcon } from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { ProjectNameFields } from "@/components/project-name-fields";
+import { RatingStars } from "@/components/rating-stars";
+import { Button } from "@/components/ui/button";
+import { FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { useCreateProjectForm } from "@/hooks/use-create-project-form";
+
+const STEPS = [
+  { number: "01", title: "Share one link", detail: "Drop it in emails, docs, or your app." },
+  { number: "02", title: "Review quotes", detail: "Nothing goes live until you approve it." },
+  { number: "03", title: "Embed anywhere", detail: "Paste the widget or fetch via JSON." },
+];
+
+function OnboardingHeader() {
+  const router = useRouter();
+  const { signOut } = useAuthActions();
+  const user = useQuery(api.users.me);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      router.replace("/sign-in");
+    } catch {
+      setSigningOut(false);
+    }
+  };
+
+  return (
+    <header className="mx-auto flex w-full max-w-[1300px] items-center justify-between gap-4 px-4 py-5 sm:px-8">
+      <Image
+        src="/branding_black.svg"
+        alt="Testimony.io"
+        width={148}
+        height={24}
+        priority
+        className="h-5 w-auto dark:hidden"
+      />
+      <Image
+        src="/branding_white.svg"
+        alt="Testimony.io"
+        width={148}
+        height={24}
+        priority
+        className="hidden h-5 w-auto dark:block"
+      />
+      <div className="flex min-w-0 items-center gap-3">
+        {user?.email !== undefined && user.email !== null && (
+          <span className="hidden truncate font-mono text-[11px] text-muted-foreground sm:inline">
+            {user.email}
+          </span>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={signingOut}
+          onClick={() => {
+            void handleSignOut();
+          }}
+        >
+          {signingOut ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <LogOutIcon data-icon="inline-start" aria-hidden="true" />
+          )}
+          Sign out
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+function OnboardingPreview({ projectName, slug }: { projectName: string; slug: string }) {
+  const trimmedName = projectName.trim();
+  const displayName = trimmedName.length > 0 ? trimmedName : "your product";
+  const displaySlug = slug.length > 0 ? slug : "your-project";
+
+  return (
+    <section
+      aria-label="Collection link preview"
+      className="flex items-center justify-center rounded-[4px] cursory-wash p-5 sm:p-12"
+    >
+      <div className="w-full max-w-[640px] overflow-hidden rounded-[10px] bg-chrome shadow-window">
+        <div className="flex h-[34px] items-center gap-3 border-b border-border px-3">
+          <span aria-hidden="true" className="flex items-center gap-1.5">
+            <span className="size-[9px] rounded-full bg-foreground/20" />
+            <span className="size-[9px] rounded-full bg-foreground/20" />
+            <span className="size-[9px] rounded-full bg-foreground/20" />
+          </span>
+          <span className="truncate font-mono text-[11px] text-muted-foreground">
+            testimony.io/c/{displaySlug}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-6 bg-panel p-5 sm:p-8">
+          <div className="flex flex-col gap-1.5">
+            <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+              Collection page
+            </p>
+            <p className="font-display text-[22px] leading-[1.3] font-normal tracking-[-0.005em] text-balance text-foreground">
+              Share your experience with {displayName}
+            </p>
+          </div>
+
+          <figure className="flex flex-col gap-3 rounded-[4px] border border-border bg-card p-5">
+            <RatingStars value={5} />
+            <blockquote className="font-serif text-[21px] leading-[1.3] tracking-[-0.01em] text-balance text-foreground">
+              &ldquo;We replaced a spreadsheet and three reminder emails with one link.&rdquo;
+            </blockquote>
+            <figcaption className="font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
+              Sarah Chen — Product Manager
+            </figcaption>
+          </figure>
+
+          <ol className="grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
+            {STEPS.map(({ number, title, detail }) => (
+              <li key={number} className="flex flex-col gap-1">
+                <span className="font-mono text-[11px] font-medium tracking-[0.12em] text-primary">
+                  {number}
+                </span>
+                <span className="text-[13px] font-medium text-foreground">{title}</span>
+                <span className="text-xs leading-relaxed text-muted-foreground">{detail}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Dedicated onboarding screen shown to signed-in users before they have a project. */
+export function OnboardingScreen() {
+  const router = useRouter();
+  const { isAuthenticated } = useConvexAuth();
+  const project = useQuery(api.projects.current);
+  const { form, name, slug, status, onSubmit, canSubmit } = useCreateProjectForm(() => {
+    router.replace("/testimonials");
+  });
+
+  useEffect(() => {
+    if (isAuthenticated && project !== undefined && project !== null) {
+      router.replace("/testimonials");
+    }
+  }, [isAuthenticated, project, router]);
+
+  if (project === undefined || project !== null) {
+    return (
+      <main className="flex min-h-svh flex-1 items-center justify-center bg-background">
+        <Loader2Icon className="size-8 animate-spin text-muted-foreground" />
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex min-h-svh w-full flex-col bg-background">
+      <OnboardingHeader />
+
+      <div className="mx-auto grid w-full max-w-[1300px] flex-1 items-center gap-10 px-4 pb-10 sm:px-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-16">
+        <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-3">
+            <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+              Get started
+            </p>
+            <h1 className="font-display text-[34px] leading-[1.15] font-normal tracking-[-0.02em] text-balance text-foreground">
+              Create your first project.
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              You get one shareable link to collect customer testimonials and a widget to publish
+              the ones you approve.
+            </p>
+          </div>
+
+          <form
+            id="onboarding-project-form"
+            className="flex flex-col gap-6"
+            onSubmit={(event) => {
+              void form.handleSubmit(onSubmit)(event);
+            }}
+          >
+            <FieldGroup className="gap-5">
+              <ProjectNameFields
+                control={form.control}
+                idPrefix="onboarding-project"
+                slug={slug}
+                status={status}
+              />
+            </FieldGroup>
+
+            <Button type="submit" size="lg" disabled={!canSubmit} className="w-full sm:w-fit">
+              {form.formState.isSubmitting ? (
+                <>
+                  <Spinner data-icon="inline-start" />
+                  Creating project...
+                </>
+              ) : (
+                <>
+                  Create project
+                  <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+                </>
+              )}
+            </Button>
+          </form>
+
+          <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+            The project URL becomes your collection link. You can rename the project later; the link
+            stays the same.
+          </p>
+        </div>
+
+        <OnboardingPreview projectName={name} slug={slug} />
+      </div>
+    </main>
+  );
+}

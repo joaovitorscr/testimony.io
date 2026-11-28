@@ -73,11 +73,12 @@ Three pages, in the order a new project uses them:
 | Collect      | `/collect`      | The collection link, the "accept new testimonials" switch, the question.  |
 | Display      | `/display`      | Widget settings, live preview, the embed snippet, and the API example.    |
 
-`/` redirects to `/testimonials`. Project rename lives in the sidebar's
-Settings dialog. Widget settings are `layout` (grid or list), `order` (newest
-or oldest), `theme` (light, dark, auto), `accentColor`, `showRating`, and
-`showAvatar`; they save automatically and the preview shows them before they
-save.
+`/` redirects to `/testimonials`. Signed-in users with no project yet are
+redirected to `/onboarding`, a dedicated full-page screen for creating their
+first project. Project rename lives in the sidebar's Settings dialog. Widget
+settings are `layout` (grid or list), `order` (newest or oldest), `theme`
+(light, dark, auto), `accentColor`, `showRating`, and `showAvatar`; they save
+automatically and the preview shows them before they save.
 
 ## Flows
 
@@ -216,6 +217,7 @@ src/
   app/(main)/           App root layout
     (private)/          Dashboard, behind sign-in
     (public)/           Sign-in and the collection page
+    onboarding/         Dedicated first-project screen, behind sign-in
   app/(embed)/          Root layout and page of the embeddable widget
   app/api/v1/           Public read API (lib/public-api.ts holds its contract)
   app/auth/             Convex Auth sign-in, refresh, and sign-out handlers
