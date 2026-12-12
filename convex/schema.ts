@@ -1,6 +1,8 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
+import { lastAttempt } from "./lib/delivery"
+
 export const vRole = v.union(v.literal("owner"), v.literal("member"))
 
 /** Pending until a member reviews it; only approved testimonials are public. */
@@ -61,6 +63,13 @@ export default defineSchema({
   })
     .index("by_slug", ["slug"])
     .index("by_logo", ["branding.logoStorageId"]),
+
+  webhooks: defineTable({
+    projectId: v.id("projects"),
+    url: v.string(),
+    secret: v.string(),
+    lastAttempt: v.optional(lastAttempt),
+  }).index("by_project", ["projectId"]),
 
   members: defineTable({
     projectId: v.id("projects"),
