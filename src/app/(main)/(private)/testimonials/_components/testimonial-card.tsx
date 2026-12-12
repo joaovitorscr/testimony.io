@@ -37,6 +37,8 @@ export function TestimonialCard({
     .filter((part) => part !== undefined && part !== "")
     .join(", ")
   const badge = STATUS_BADGE[testimonial.status]
+  const source =
+    testimonial.customerConsent?.source ?? testimonial.manualEntry?.source
 
   return (
     <article className="flex flex-col rounded-md border border-border/80 bg-card">
@@ -94,12 +96,16 @@ export function TestimonialCard({
             </p>
           </div>
         </div>
-        {testimonial.manualEntry && (
+        {(testimonial.manualEntry || testimonial.customerConsent) && (
           <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-            <p>Added manually · Permission confirmed</p>
-            {testimonial.manualEntry.source && (
+            <p>
+              {testimonial.customerConsent
+                ? "Customer gave permission for website use"
+                : "Added manually · Permission confirmed"}
+            </p>
+            {source && (
               <p className="[overflow-wrap:anywhere]">
-                Private source · <bdi>{testimonial.manualEntry.source}</bdi>
+                Private source · <bdi>{source}</bdi>
               </p>
             )}
           </div>

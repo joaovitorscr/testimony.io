@@ -72,7 +72,7 @@ test("a public submission queues one owner email even if the job runs twice", as
   expect(transport).toHaveBeenCalledTimes(2)
 })
 
-test.each(["manual", "CSV"])(
+test.each(["manual", "CSV", "permission request"])(
   "%s entries never notify the owner, even if the job is invoked directly",
   async (kind) => {
     expect.hasAssertions()
@@ -81,6 +81,19 @@ test.each(["manual", "CSV"])(
     const args = { projectId, permissionConfirmed: true }
     if (kind === "manual") {
       await owner.as.mutation(api.testimonials.addManual, { ...args, ...row })
+    } else if (kind === "permission request") {
+      const id = await owner.as.mutation(api.permissionRequests.create, {
+        projectId,
+        ...row,
+      })
+      const request = await backend.run(async (ctx) =>
+        ctx.db.get("permissionRequests", id)
+      )
+      if (!request?.token) throw new Error("Expected a permission link")
+      await backend.mutation(api.permissionRequests.respond, {
+        token: request.token,
+        decision: "accepted",
+      })
     } else {
       await owner.as.mutation(api.testimonials.importCsv, {
         ...args,

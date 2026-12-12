@@ -20,6 +20,14 @@ export const submissionFields = {
   text: v.string(),
 }
 
+export const permissionStatus = v.union(
+  v.literal("waiting"),
+  v.literal("accepted"),
+  v.literal("declined"),
+  v.literal("canceled"),
+  v.literal("expired")
+)
+
 export const widgetSettingsFields = {
   layout: v.union(
     v.literal("grid"),
@@ -83,10 +91,32 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_project_and_user", ["projectId", "userId"]),
 
+  permissionRequests: defineTable({
+    projectId: v.id("projects"),
+    projectName: v.string(),
+    requestedBy: v.id("users"),
+    quote: v.object(submissionFields),
+    source: v.optional(v.string()),
+    terms: v.string(),
+    token: v.optional(v.string()),
+    expiresAt: v.number(),
+    status: permissionStatus,
+    respondedAt: v.optional(v.number()),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_token", ["token"]),
+
   testimonials: defineTable({
     projectId: v.id("projects"),
     ...submissionFields,
     avatarStorageId: v.optional(v.id("_storage")),
+    customerConsent: v.optional(
+      v.object({
+        requestId: v.id("permissionRequests"),
+        acceptedAt: v.number(),
+        source: v.optional(v.string()),
+      })
+    ),
     manualEntry: v.optional(
       v.object({
         source: v.optional(v.string()),

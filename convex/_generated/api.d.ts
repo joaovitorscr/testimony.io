@@ -16,6 +16,7 @@ import type * as lib_analytics from "../lib/analytics.js";
 import type * as lib_collect from "../lib/collect.js";
 import type * as lib_delivery from "../lib/delivery.js";
 import type * as lib_slug from "../lib/slug.js";
+import type * as permissionRequests from "../permissionRequests.js";
 import type * as projects from "../projects.js";
 import type * as submissionEmails from "../submissionEmails.js";
 import type * as testimonials from "../testimonials.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   "lib/collect": typeof lib_collect;
   "lib/delivery": typeof lib_delivery;
   "lib/slug": typeof lib_slug;
+  permissionRequests: typeof permissionRequests;
   projects: typeof projects;
   submissionEmails: typeof submissionEmails;
   testimonials: typeof testimonials;

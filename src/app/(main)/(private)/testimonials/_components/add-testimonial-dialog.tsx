@@ -7,7 +7,7 @@ import type { FunctionArgs } from "convex/server"
 import { ConvexError } from "convex/values"
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-import { useController, useForm } from "react-hook-form"
+import { useForm, type UseFormRegister } from "react-hook-form"
 import { toast } from "sonner"
 
 import { useProject } from "@/components/project-context"
@@ -32,25 +32,27 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
-type Values = Omit<FunctionArgs<typeof api.testimonials.addManual>, "projectId">
+export type Feedback = Omit<
+  FunctionArgs<typeof api.testimonials.addManual>,
+  "projectId" | "permissionConfirmed"
+>
 const { name, detail, text, source } = COLLECT_LIMITS
 
 export function AddTestimonialDialog({ onAdded }: { onAdded: () => void }) {
   const { project } = useProject()
   const addManual = useMutation(api.testimonials.addManual)
   const [open, setOpen] = useState(false)
-  const form = useForm<Values>({
-    defaultValues: { permissionConfirmed: false },
-  })
-  const { field: permission } = useController({
-    control: form.control,
-    name: "permissionConfirmed",
-  })
+  const form = useForm<Feedback>()
+  const [permissionConfirmed, setPermissionConfirmed] = useState(false)
   const { isSubmitting } = form.formState
 
-  const submit = async (values: Values) => {
+  const submit = async (values: Feedback) => {
     try {
-      await addManual({ ...values, projectId: project._id })
+      await addManual({
+        ...values,
+        projectId: project._id,
+        permissionConfirmed,
+      })
       setOpen(false)
       onAdded()
       toast.success("Testimonial added to Pending")
@@ -68,7 +70,10 @@ export function AddTestimonialDialog({ onAdded }: { onAdded: () => void }) {
       open={open}
       onOpenChange={(next) => {
         if (isSubmitting) return
-        if (next) form.reset()
+        if (next) {
+          form.reset()
+          setPermissionConfirmed(false)
+        }
         setOpen(next)
       }}
     >
@@ -94,87 +99,14 @@ export function AddTestimonialDialog({ onAdded }: { onAdded: () => void }) {
         >
           <div className="px-6 pb-5">
             <FieldGroup density="compact">
-              <Field density="compact">
-                <FieldLabel htmlFor="manual-text">Testimonial</FieldLabel>
-                <Textarea
-                  {...form.register("text")}
-                  id="manual-text"
-                  required
-                  minLength={text.min}
-                  maxLength={text.max}
-                  placeholder="Paste the customer's words here"
-                  className="max-h-48 min-h-24"
-                />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field density="compact">
-                  <FieldLabel htmlFor="manual-name">Customer name</FieldLabel>
-                  <Input
-                    {...form.register("customerName")}
-                    id="manual-name"
-                    required
-                    maxLength={name.max}
-                  />
-                </Field>
-                <Field density="compact">
-                  <FieldLabel htmlFor="manual-rating">
-                    Rating (optional)
-                  </FieldLabel>
-                  <Input
-                    {...form.register("rating", {
-                      setValueAs: (value: string) =>
-                        value === "" ? undefined : Number(value),
-                    })}
-                    id="manual-rating"
-                    type="number"
-                    min={1}
-                    max={5}
-                    placeholder="1 to 5"
-                  />
-                </Field>
-                <Field density="compact">
-                  <FieldLabel htmlFor="manual-title">
-                    Role (optional)
-                  </FieldLabel>
-                  <Input
-                    {...form.register("customerTitle")}
-                    id="manual-title"
-                    maxLength={detail.max}
-                  />
-                </Field>
-                <Field density="compact">
-                  <FieldLabel htmlFor="manual-company">
-                    Company (optional)
-                  </FieldLabel>
-                  <Input
-                    {...form.register("customerCompany")}
-                    id="manual-company"
-                    maxLength={detail.max}
-                  />
-                </Field>
-              </div>
-              <Field density="compact">
-                <FieldLabel htmlFor="manual-source">
-                  Source (optional)
-                </FieldLabel>
-                <Input
-                  {...form.register("source")}
-                  id="manual-source"
-                  maxLength={source.max}
-                  placeholder="Email, support ticket or link"
-                  aria-describedby="manual-source-note"
-                />
-                <FieldDescription id="manual-source-note" size="xs">
-                  Only project members can see the source.
-                </FieldDescription>
-              </Field>
+              <FeedbackFields register={form.register} />
               <Field orientation="horizontal">
                 <Checkbox
                   id="manual-permission"
                   required
-                  checked={permission.value}
+                  checked={permissionConfirmed}
                   onCheckedChange={(value) =>
-                    permission.onChange(value === true)
+                    setPermissionConfirmed(value === true)
                   }
                 />
                 <FieldLabel
@@ -196,7 +128,7 @@ export function AddTestimonialDialog({ onAdded }: { onAdded: () => void }) {
             <Button
               type="submit"
               className="min-w-32"
-              disabled={!permission.value || isSubmitting}
+              disabled={!permissionConfirmed || isSubmitting}
             >
               {isSubmitting ? "Adding..." : "Add to pending"}
             </Button>
@@ -204,5 +136,82 @@ export function AddTestimonialDialog({ onAdded }: { onAdded: () => void }) {
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function FeedbackFields({
+  register,
+}: {
+  register: UseFormRegister<Feedback>
+}) {
+  return (
+    <>
+      <Field density="compact">
+        <FieldLabel htmlFor="manual-text">Testimonial</FieldLabel>
+        <Textarea
+          {...register("text")}
+          id="manual-text"
+          required
+          minLength={text.min}
+          maxLength={text.max}
+          placeholder="Paste the customer's words here"
+          className="max-h-48 min-h-24"
+        />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field density="compact">
+          <FieldLabel htmlFor="manual-name">Customer name</FieldLabel>
+          <Input
+            {...register("customerName")}
+            id="manual-name"
+            required
+            maxLength={name.max}
+          />
+        </Field>
+        <Field density="compact">
+          <FieldLabel htmlFor="manual-rating">Rating (optional)</FieldLabel>
+          <Input
+            {...register("rating", {
+              setValueAs: (value: string) =>
+                value === "" ? undefined : Number(value),
+            })}
+            id="manual-rating"
+            type="number"
+            min={1}
+            max={5}
+            placeholder="1 to 5"
+          />
+        </Field>
+        <Field density="compact">
+          <FieldLabel htmlFor="manual-title">Role (optional)</FieldLabel>
+          <Input
+            {...register("customerTitle")}
+            id="manual-title"
+            maxLength={detail.max}
+          />
+        </Field>
+        <Field density="compact">
+          <FieldLabel htmlFor="manual-company">Company (optional)</FieldLabel>
+          <Input
+            {...register("customerCompany")}
+            id="manual-company"
+            maxLength={detail.max}
+          />
+        </Field>
+      </div>
+      <Field density="compact">
+        <FieldLabel htmlFor="manual-source">Source (optional)</FieldLabel>
+        <Input
+          {...register("source")}
+          id="manual-source"
+          maxLength={source.max}
+          placeholder="Email, support ticket or link"
+          aria-describedby="manual-source-note"
+        />
+        <FieldDescription id="manual-source-note" size="xs">
+          Only project members can see the source.
+        </FieldDescription>
+      </Field>
+    </>
   )
 }
