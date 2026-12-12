@@ -1,6 +1,7 @@
 import type { api } from "@convex/_generated/api"
 import type { FunctionReturnType } from "convex/server"
 import { format } from "date-fns"
+import { PinIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { RatingStars } from "@/components/rating-stars"
@@ -45,7 +46,10 @@ export function TestimonialCard({
           ) : (
             <RatingStars value={testimonial.rating} />
           )}
-          <Badge variant={badge.variant}>{badge.label}</Badge>
+          <Badge variant={badge.variant}>
+            {testimonial.featured && <PinIcon aria-hidden="true" />}
+            {testimonial.featured ? "Featured" : badge.label}
+          </Badge>
         </div>
 
         <blockquote
@@ -77,6 +81,16 @@ export function TestimonialCard({
             </p>
           </div>
         </div>
+        {testimonial.manualEntry && (
+          <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <p>Added manually · Permission confirmed</p>
+            {testimonial.manualEntry.source && (
+              <p className="[overflow-wrap:anywhere]">
+                Private source · <bdi>{testimonial.manualEntry.source}</bdi>
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border bg-panel/60 px-3 py-2">

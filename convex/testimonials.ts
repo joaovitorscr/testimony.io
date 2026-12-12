@@ -3,10 +3,68 @@ import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
-import { requireMember } from "./lib/access";
-import { vStatus } from "./schema";
+import { requireMember, trimToOptional } from "./lib/access";
+import { COLLECT_LIMITS } from "./lib/collect";
+import { submissionFields, vStatus } from "./schema";
 
 export const experimental_reuseContext = true;
+
+const PUBLIC_LIMIT = 100;
+const submission = v.object(submissionFields);
+
+export function pendingSubmission(args: typeof submission.type) {
+  const customerName = args.customerName.trim();
+  const text = args.text.trim();
+  const { name, text: textLimits, detail } = COLLECT_LIMITS;
+  if (customerName.length === 0 || customerName.length > name.max) {
+    throw new ConvexError("Please enter a name");
+  }
+  if (text.length < textLimits.min || text.length > textLimits.max) {
+    throw new ConvexError(
+      `Testimonial must be between ${textLimits.min} and ${textLimits.max} characters`,
+    );
+  }
+  if (
+    args.rating !== undefined &&
+    (!Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5)
+  ) {
+    throw new ConvexError("Rating must be between 1 and 5");
+  }
+  return {
+    customerName,
+    customerCompany: trimToOptional(args.customerCompany, detail.max),
+    customerTitle: trimToOptional(args.customerTitle, detail.max),
+    rating: args.rating,
+    text,
+    status: "pending" as const,
+  };
+}
+
+export const addManual = mutation({
+  args: {
+    projectId: v.id("projects"),
+    ...submissionFields,
+    source: v.optional(v.string()),
+    permissionConfirmed: v.boolean(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { userId } = await requireMember(ctx, args.projectId);
+    if (!args.permissionConfirmed) {
+      throw new ConvexError("Confirm you have permission to publish this testimonial");
+    }
+    const source = args.source?.trim() || undefined;
+    if (source && source.length > COLLECT_LIMITS.source.max) {
+      throw new ConvexError(`Source must be at most ${COLLECT_LIMITS.source.max} characters`);
+    }
+    await ctx.db.insert("testimonials", {
+      projectId: args.projectId,
+      ...pendingSubmission(args),
+      manualEntry: { source, permissionConfirmedBy: userId },
+    });
+    return null;
+  },
+});
 
 export async function withAvatarUrl(ctx: QueryCtx, testimonial: Doc<"testimonials">) {
   return {
@@ -22,14 +80,19 @@ export async function listPublic(
   ctx: QueryCtx,
   projectId: Id<"projects">,
   order: "newest" | "oldest",
+  { limit = PUBLIC_LIMIT }: { limit?: number } = {},
 ) {
-  const testimonials = await ctx.db
-    .query("testimonials")
-    .withIndex("by_project_and_status", (q) =>
-      q.eq("projectId", projectId).eq("status", "approved"),
-    )
-    .order(order === "oldest" ? "asc" : "desc")
-    .take(100);
+  const group = (featured: true | undefined) =>
+    ctx.db
+      .query("testimonials")
+      .withIndex("by_project_status_featured", (q) =>
+        q.eq("projectId", projectId).eq("status", "approved").eq("featured", featured),
+      )
+      .order(order === "oldest" ? "asc" : "desc");
+  const testimonials = await group(true).take(limit);
+  if (testimonials.length < limit) {
+    testimonials.push(...(await group(undefined).take(limit - testimonials.length)));
+  }
   return Promise.all(
     testimonials.map(async (testimonial) => {
       const { avatarUrl } = await withAvatarUrl(ctx, testimonial);
@@ -97,10 +160,14 @@ export const counts = query({
 
 /** Approved testimonials as the widget shows them. Used by the preview. */
 export const listApproved = query({
-  args: { projectId: v.id("projects"), order: v.union(v.literal("newest"), v.literal("oldest")) },
-  handler: async (ctx, { projectId, order }) => {
+  args: {
+    projectId: v.id("projects"),
+    order: v.union(v.literal("newest"), v.literal("oldest")),
+    snapshot: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { projectId, order, snapshot }) => {
     await requireMember(ctx, projectId);
-    return listPublic(ctx, projectId, order);
+    return listPublic(ctx, projectId, order, { limit: snapshot ? 2 : PUBLIC_LIMIT });
   },
 });
 
@@ -113,13 +180,29 @@ async function getOwnedTestimonial(ctx: MutationCtx, id: Id<"testimonials">) {
   return testimonial;
 }
 
+export const setFeatured = mutation({
+  args: { id: v.id("testimonials"), featured: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { id, featured }) => {
+    const testimonial = await getOwnedTestimonial(ctx, id);
+    if (testimonial.status !== "approved") {
+      throw new ConvexError("Only approved testimonials can be featured");
+    }
+    await ctx.db.patch("testimonials", id, { featured: featured ? true : undefined });
+    return null;
+  },
+});
+
 /** Moves a testimonial between pending, approved (public), and archived. */
 export const setStatus = mutation({
   args: { id: v.id("testimonials"), status: vStatus },
   returns: v.null(),
   handler: async (ctx, { id, status }) => {
-    await getOwnedTestimonial(ctx, id);
-    await ctx.db.patch("testimonials", id, { status });
+    const testimonial = await getOwnedTestimonial(ctx, id);
+    await ctx.db.patch("testimonials", id, {
+      status,
+      featured: status === "approved" ? testimonial.featured : undefined,
+    });
     return null;
   },
 });

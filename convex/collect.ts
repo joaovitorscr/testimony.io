@@ -4,9 +4,10 @@ import { ConvexError, v } from "convex/values"
 import { components, internal } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
 import { type MutationCtx, mutation, query } from "./_generated/server"
-import { findProject, trimToOptional } from "./lib/access"
-import { COLLECT_LIMITS } from "./lib/collect"
+import { findProject } from "./lib/access"
+import { submissionFields } from "./schema"
 import { emailConfig } from "./submissionEmails"
+import { pendingSubmission } from "./testimonials"
 
 export const experimental_reuseContext = true
 
@@ -91,47 +92,18 @@ async function requireFreshAvatar(ctx: MutationCtx, storageId: Id<"_storage">) {
   }
 }
 
-function validate(args: {
-  customerName: string
-  text: string
-  rating?: number
-}) {
-  const customerName = args.customerName.trim()
-  const text = args.text.trim()
-  const { name, text: textLimits } = COLLECT_LIMITS
-  if (customerName.length === 0 || customerName.length > name.max) {
-    throw new ConvexError("Please enter your name")
-  }
-  if (text.length < textLimits.min || text.length > textLimits.max) {
-    throw new ConvexError(
-      `Testimonial must be between ${textLimits.min} and ${textLimits.max} characters`
-    )
-  }
-  if (
-    args.rating !== undefined &&
-    (!Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5)
-  ) {
-    throw new ConvexError("Rating must be between 1 and 5")
-  }
-  return { customerName, text }
-}
-
 /** Public: stores a testimonial as pending for the project's members to review. */
 export const submit = mutation({
   args: {
     slug: v.string(),
-    customerName: v.string(),
-    customerCompany: v.optional(v.string()),
-    customerTitle: v.optional(v.string()),
-    rating: v.optional(v.number()),
-    text: v.string(),
+    ...submissionFields,
     avatarStorageId: v.optional(v.id("_storage")),
     honeypot: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const project = await requireCollectingProject(ctx, args.slug)
-    const { customerName, text } = validate(args)
+    const submission = pendingSubmission(args)
     if (args.honeypot !== undefined && args.honeypot !== "") {
       return null
     }
@@ -142,19 +114,8 @@ export const submit = mutation({
 
     const testimonialId = await ctx.db.insert("testimonials", {
       projectId: project._id,
-      customerName,
-      customerCompany: trimToOptional(
-        args.customerCompany,
-        COLLECT_LIMITS.detail.max
-      ),
-      customerTitle: trimToOptional(
-        args.customerTitle,
-        COLLECT_LIMITS.detail.max
-      ),
+      ...submission,
       avatarStorageId: args.avatarStorageId,
-      rating: args.rating,
-      text,
-      status: "pending",
     })
     if (project.submissionEmails !== false && emailConfig()) {
       await ctx.scheduler.runAfter(0, internal.submissionEmails.notifyOwner, {

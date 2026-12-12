@@ -76,7 +76,8 @@ export const notifyOwner = internalMutation({
     const config = emailConfig()
     if (!config) return null
     const testimonial = await ctx.db.get("testimonials", testimonialId)
-    if (testimonial?.status !== "pending") return null
+    if (testimonial?.status !== "pending" || testimonial.manualEntry)
+      return null
     const project = await ctx.db.get("projects", testimonial.projectId)
     if (!project || project.submissionEmails === false) return null
     const owner = await ctx.db.get("users", project.ownerId)

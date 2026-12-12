@@ -37,6 +37,42 @@ describe("reviewing testimonials", () => {
     await expect(list("archived")).resolves.toStrictEqual([]);
   });
 
+  test("only members can feature approved quotes and leaving approval clears the pin", async () => {
+    expect.hasAssertions();
+    const backend = setupBackend();
+    const { owner, projectId } = await acmeProject(backend);
+    const member = await signInAs(backend);
+    await backend.mutation(api.collect.submit, review);
+    const { page } = await owner.as.query(api.testimonials.list, {
+      projectId,
+      status: "pending",
+      paginationOpts: { numItems: 1, cursor: null },
+    });
+    const { _id: id } = only(page);
+    const feature = () => member.as.mutation(api.testimonials.setFeatured, { id, featured: true });
+    const read = () => backend.run(async (ctx) => ctx.db.get("testimonials", id));
+    const approve = () => owner.as.mutation(api.testimonials.setStatus, { id, status: "approved" });
+    await approve();
+    await expect(feature()).rejects.toThrow("Project not found");
+    await expect(backend.mutation(api.testimonials.setFeatured, { id, featured: true }))
+      .rejects.toThrow("Not signed in");
+    await backend.run(async (ctx) =>
+      ctx.db.insert("members", { projectId, userId: member.userId, role: "member" }),
+    );
+
+    for (const status of ["archived", "pending"] as const) {
+      await feature();
+      await approve();
+      expect((await read())?.featured).toBe(true);
+      await owner.as.mutation(api.testimonials.setStatus, { id, status });
+      await expect(feature()).rejects.toThrow("Only approved");
+      await expect(owner.as.query(api.testimonials.listApproved, { projectId, order: "newest" }))
+        .resolves.toStrictEqual([]);
+      await approve();
+      expect((await read())?.featured).toBeUndefined();
+    }
+  });
+
   test("strangers can neither read nor change a project's testimonials", async () => {
     expect.hasAssertions();
     const backend = setupBackend();
@@ -58,5 +94,107 @@ describe("reviewing testimonials", () => {
     await expect(
       stranger.as.mutation(api.testimonials.remove, { id: only(page)._id }),
     ).rejects.toThrow("Project not found");
+  });
+});
+
+describe("manual testimonials", () => {
+  const entry = {
+    customerName: review.customerName,
+    text: review.text,
+    permissionConfirmed: true,
+  };
+
+  test("members can queue feedback while collection is paused, keeping its source private after approval", async () => {
+    expect.hasAssertions();
+    const backend = setupBackend();
+    const { owner, projectId, slug } = await acmeProject(backend);
+    const member = await signInAs(backend);
+    await backend.run(async (ctx) =>
+      ctx.db.insert("members", { projectId, userId: member.userId, role: "member" }),
+    );
+    await owner.as.mutation(api.projects.updateCollection, { projectId, isCollecting: false });
+    const widget = await owner.as.query(api.widgets.get, { projectId });
+    if (!widget) throw new Error("Missing widget");
+    const getPublic = () => backend.query(api.widgets.getPublic, { widgetId: widget._id });
+
+    await member.as.mutation(api.testimonials.addManual, {
+      ...entry,
+      projectId,
+      customerName: " Grace Hopper ",
+      customerTitle: " Rear Admiral ",
+      customerCompany: "  ",
+      text: ` ${entry.text} `,
+      rating: 5,
+      source: " Support ticket #42 ",
+    });
+    const { page } = await owner.as.query(api.testimonials.list, {
+      projectId,
+      status: "pending",
+      paginationOpts: { numItems: 10, cursor: null },
+    });
+    const pending = only(page);
+    expect(pending.manualEntry).toStrictEqual({
+      source: "Support ticket #42",
+      permissionConfirmedBy: member.userId,
+    });
+    await expect(getPublic()).resolves.toMatchObject({ testimonials: [] });
+    await expect(backend.query(api.widgets.getWall, { slug })).resolves.toMatchObject({
+      testimonials: [],
+    });
+
+    await owner.as.mutation(api.testimonials.setStatus, { id: pending._id, status: "approved" });
+    const result = await getPublic();
+    if (result.status !== "ok") throw new Error("Missing widget");
+    await expect(backend.query(api.widgets.getWall, { slug })).resolves.toStrictEqual({
+      projectName: "Acme",
+      ...result,
+    });
+    expect(only(result.testimonials)).toStrictEqual({
+      _id: pending._id,
+      _creationTime: pending._creationTime,
+      customerName: entry.customerName,
+      customerTitle: "Rear Admiral",
+      text: entry.text,
+      rating: 5,
+      avatarUrl: null,
+    });
+  });
+
+  test("only project members can add feedback", async () => {
+    expect.hasAssertions();
+    const backend = setupBackend();
+    const { projectId } = await acmeProject(backend);
+    const stranger = await signInAs(backend);
+    const args = { ...entry, projectId };
+    await expect(backend.mutation(api.testimonials.addManual, args)).rejects.toThrow("Not signed in");
+    await expect(stranger.as.mutation(api.testimonials.addManual, args)).rejects.toThrow(
+      "Project not found",
+    );
+  });
+
+  test("permission and valid feedback are required, a source and rating are optional", async () => {
+    expect.hasAssertions();
+    const backend = setupBackend();
+    const { owner, projectId } = await acmeProject(backend);
+    const args = { ...entry, projectId };
+    const add = api.testimonials.addManual;
+    await expect(owner.as.mutation(add, { ...args, permissionConfirmed: false })).rejects.toThrow(
+      "permission",
+    );
+    await expect(owner.as.mutation(add, { ...args, customerName: " " })).rejects.toThrow("name");
+    await expect(owner.as.mutation(add, { ...args, text: "  short   " })).rejects.toThrow(
+      "between 10 and 5000",
+    );
+    await expect(owner.as.mutation(add, { ...args, rating: 4.5 })).rejects.toThrow("Rating");
+    await expect(owner.as.mutation(add, { ...args, source: "a".repeat(501) })).rejects.toThrow(
+      "Source",
+    );
+    await owner.as.mutation(add, args);
+    const { page } = await owner.as.query(api.testimonials.list, {
+      projectId,
+      status: "pending",
+      paginationOpts: { numItems: 10, cursor: null },
+    });
+    expect(only(page).manualEntry).toStrictEqual({ permissionConfirmedBy: owner.userId });
   });
 });

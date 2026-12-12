@@ -152,7 +152,7 @@ export function WidgetConfigurator({
 
       <SettingsSection
         title="Layout"
-        description="How cards are arranged and which come first."
+        description="Featured quotes come first. The order applies within each group."
       >
         <ChoiceField
           control={control}
