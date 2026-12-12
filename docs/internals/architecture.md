@@ -61,7 +61,7 @@ Defined in `convex/schema.ts`.
 | `testimonials`    | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
 | `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
 | `widgets`         | Named project widgets with independent settings, tag filters and public IDs for embeds and API calls.     |
-| `widgetViews`     | One aggregate per viewed widget, with a total, seven UTC days and a per-minute write cap.                 |
+| `widgetViews`     | One aggregate per viewed widget, with a total, up to 180 UTC days and a per-minute write cap.             |
 
 A testimonial's `status` is `pending` until a member reviews it, then
 `approved` (eligible for display) or `archived` (kept, shown nowhere). The
@@ -371,10 +371,26 @@ first 100 enters the widget without scanning the project.
 
 #### Widget views
 
-Display subscribes to `widgets.getViews` for the selected widget. Only members
-of its project can read the counts. The total starts at zero when counting
-begins. The seven-day breakdown includes today in UTC and fills gaps with
-zeroes. Deleting a widget removes its counter.
+Display subscribes to `widgets.getViews` for the selected widget and, optionally,
+one other widget from the same project. Each subscription checks membership
+and reads one aggregate by widget ID. The charts share a scale. Renaming a
+widget preserves its history. Deleting it removes the aggregate.
+
+Members can choose 7, 30 or 90 UTC calendar days, including today so far.
+Display compares the selected range with the preceding range of equal length
+only when both have full coverage. A zero baseline shows the change in words
+without a percentage. **Daily counts** lists both widgets by date. Each widget
+has its own CSV download (`date_utc,views`) for the selected range. Unavailable
+counts are blank in the file and marked unavailable in the table.
+
+The first day returned by `widgets.getViews` marks the start of known history.
+New counters begin with the first view. Existing counters keep their saved
+week and lifetime total without a migration. If the saved days account for
+every lifetime view, the query skips any leading zeros the old counter
+added before its first view. Dates before coverage are unknown. Gaps
+after it count as zero. On a new day the next view trims the array to the
+last 180 days, keeping a zero at the boundary if needed to preserve coverage.
+The lifetime total never rolls off.
 
 The cached iframe watches the rendered widget with `IntersectionObserver`.
 Once it enters the viewport in a visible tab, the iframe sends one
