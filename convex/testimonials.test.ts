@@ -71,7 +71,7 @@ describe("manual testimonials", () => {
   test("members can queue feedback while collection is paused, keeping its source private after approval", async () => {
     expect.hasAssertions();
     const backend = setupBackend();
-    const { owner, projectId } = await acmeProject(backend);
+    const { owner, projectId, slug } = await acmeProject(backend);
     const member = await signInAs(backend);
     await backend.run(async (ctx) =>
       ctx.db.insert("members", { projectId, userId: member.userId, role: "member" }),
@@ -102,10 +102,17 @@ describe("manual testimonials", () => {
       permissionConfirmedBy: member.userId,
     });
     await expect(getPublic()).resolves.toMatchObject({ testimonials: [] });
+    await expect(backend.query(api.widgets.getWall, { slug })).resolves.toMatchObject({
+      testimonials: [],
+    });
 
     await owner.as.mutation(api.testimonials.setStatus, { id: pending._id, status: "approved" });
     const result = await getPublic();
     if (result.status !== "ok") throw new Error("Missing widget");
+    await expect(backend.query(api.widgets.getWall, { slug })).resolves.toStrictEqual({
+      projectName: "Acme",
+      ...result,
+    });
     expect(only(result.testimonials)).toStrictEqual({
       _id: pending._id,
       _creationTime: pending._creationTime,

@@ -1,7 +1,8 @@
 import { ConvexError, v } from "convex/values";
 
-import { mutation, query } from "./_generated/server";
-import { requireMember } from "./lib/access";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, type QueryCtx, query } from "./_generated/server";
+import { findProject, requireMember } from "./lib/access";
 import { widgetSettingsFields } from "./schema";
 import { listPublic } from "./testimonials";
 
@@ -18,14 +19,18 @@ export const DEFAULT_WIDGET_SETTINGS: typeof vSettings.type = {
   showAvatar: true,
 };
 
+function findWidget(ctx: QueryCtx, projectId: Id<"projects">) {
+  return ctx.db
+    .query("widgets")
+    .withIndex("by_project", (q) => q.eq("projectId", projectId))
+    .unique();
+}
+
 export const get = query({
   args: { projectId: v.id("projects") },
   handler: async (ctx, { projectId }) => {
     await requireMember(ctx, projectId);
-    return ctx.db
-      .query("widgets")
-      .withIndex("by_project", (q) => q.eq("projectId", projectId))
-      .unique();
+    return findWidget(ctx, projectId);
   },
 });
 
@@ -46,6 +51,15 @@ export const updateSettings = mutation({
   },
 });
 
+async function publicWidget(ctx: QueryCtx, widget: Doc<"widgets">) {
+  const { layout, order, theme, accentColor, showRating, showAvatar } = widget;
+  return {
+    status: "ok",
+    settings: { layout, order, theme, accentColor, showRating, showAvatar },
+    testimonials: await listPublic(ctx, widget.projectId, order),
+  } as const;
+}
+
 /**
  * Public: what the embed at `/embed/<widgetId>` renders. Approved testimonials
  * are public by design, so any site may embed the widget.
@@ -58,11 +72,22 @@ export const getPublic = query({
     if (widget === null) {
       return { status: "not-found" } as const;
     }
-    const { layout, order, theme, accentColor, showRating, showAvatar } = widget;
-    return {
-      status: "ok",
-      settings: { layout, order, theme, accentColor, showRating, showAvatar },
-      testimonials: await listPublic(ctx, widget.projectId, order),
-    } as const;
+    return publicWidget(ctx, widget);
+  },
+});
+
+/** The public wall adds only the project's display name to the widget. */
+export const getWall = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const project = await findProject(ctx, slug);
+    if (project === null) {
+      return { status: "not-found" } as const;
+    }
+    const widget = await findWidget(ctx, project._id);
+    if (widget === null) {
+      return { status: "not-found" } as const;
+    }
+    return { projectName: project.name, ...(await publicWidget(ctx, widget)) };
   },
 });
