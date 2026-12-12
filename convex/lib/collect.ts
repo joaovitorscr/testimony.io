@@ -4,6 +4,7 @@ export const COLLECT_LIMITS = {
   detail: { max: 100 },
   text: { min: 10, max: 5000 },
   prompt: { max: 200 },
+  source: { max: 500 },
 } as const
 
 /** The question on the collection page when the project sets none. */

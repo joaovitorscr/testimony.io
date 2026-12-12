@@ -103,7 +103,7 @@ URL and the public collection link stable.
 | Page         | Route                                   | What it does                                                               |
 | ------------ | --------------------------------------- | -------------------------------------------------------------------------- |
 | Dashboard    | `/projects/<slug>`                      | Project metrics, inline pending review, collection link and widget preview. |
-| Testimonials | `/projects/<slug>/testimonials`         | Review pending, approved and archived submissions.                          |
+| Testimonials | `/projects/<slug>/testimonials`         | Add written feedback and review pending, approved and archived submissions. |
 | Collect      | `/projects/<slug>/collect`              | Share the form, pause submissions or change the question.                   |
 | Display      | `/projects/<slug>/display`              | Open the public wall, edit the widget and copy the embed or API example.   |
 | Settings     | `/projects/<slug>/settings`             | View project details. Owners can rename the project without changing its URLs. |
@@ -166,6 +166,18 @@ Known trade-offs, accepted for now:
   archiving the spam is the recovery.
 - A photo uploaded by someone who then leaves the page stays in file storage
   unreferenced. Uploads are rate limited, which bounds this.
+
+### Adding existing feedback
+
+On Testimonials, a project member can add written feedback even when the
+public form is paused. `testimonials.addManual` requires confirmation that the
+customer allows publication. It stores the member's user id and an optional
+private source reference (up to 500 characters) in `manualEntry`. The
+testimonial's creation time records when permission was confirmed.
+
+Both paths use `pendingSubmission` for validation and start in Pending.
+Members can see the source on the review card. The public widget, wall and
+API receive only the fields selected by `listPublic`, even after approval.
 
 ### Reviewing
 
