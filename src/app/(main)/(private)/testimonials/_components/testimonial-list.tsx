@@ -9,6 +9,7 @@ import { type ReactNode, useDeferredValue, useEffect, useState } from "react"
 import { useInView } from "react-intersection-observer"
 
 import { CollectionLink } from "@/components/collection-link"
+import { PageHeading } from "@/components/page-heading"
 import { useProject } from "@/components/project-context"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -21,6 +22,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCappedCount } from "@/lib/format"
 
+import { AddTestimonialDialog } from "./add-testimonial-dialog"
 import { TestimonialActions } from "./testimonial-actions"
 import { type Testimonial, TestimonialCard } from "./testimonial-card"
 
@@ -214,11 +216,9 @@ export function TestimonialList() {
   const [search, setSearch] = useState("")
   const query = useDeferredValue(search.trim().toLowerCase())
 
-  if (counts && counts.pending + counts.approved + counts.archived === 0) {
-    return <GetStarted />
-  }
-
-  return (
+  const empty =
+    counts && counts.pending + counts.approved + counts.archived === 0
+  const tabs = (
     <Tabs
       value={status}
       onValueChange={(value) => {
@@ -270,5 +270,24 @@ export function TestimonialList() {
         </TabsContent>
       ))}
     </Tabs>
+  )
+
+  return (
+    <>
+      <PageHeading
+        title="Testimonials"
+        description="Review what your customers sent. Only approved testimonials appear on your site."
+        actions={
+          <AddTestimonialDialog
+            key={project._id}
+            onAdded={() => {
+              setSearch("")
+              void setStatus("pending")
+            }}
+          />
+        }
+      />
+      {empty ? <GetStarted /> : tabs}
+    </>
   )
 }

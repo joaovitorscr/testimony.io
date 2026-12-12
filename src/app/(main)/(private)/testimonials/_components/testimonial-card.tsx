@@ -89,6 +89,16 @@ export function TestimonialCard({
             </p>
           </div>
         </div>
+        {testimonial.manualEntry && (
+          <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <p>Added manually · Permission confirmed</p>
+            {testimonial.manualEntry.source && (
+              <p className="[overflow-wrap:anywhere]">
+                Private source · <bdi>{testimonial.manualEntry.source}</bdi>
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border bg-panel/60 px-3 py-2">
