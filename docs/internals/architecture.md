@@ -197,6 +197,14 @@ The examples only replace the overview. Navigation stays in the project named in
    The email links to pending reviews and project settings and omits customer
    details. Only the owner can read or change `projects.submissionEmails`,
    which defaults to on for existing and new projects.
+6. After the insert, `collect.submit` returns the project's optional
+   `thankYou` settings. Members preview and save them on Collect. A blank
+   heading keeps the personal greeting. A message adds plain text above
+   the review notice. An optional labeled HTTPS link opens in a new tab
+   only when clicked, including from an embedded form. The submission preview
+   and review notice remain visible. Saving empty fields removes the settings
+   and restores the original confirmation. The default and honeypot responses
+   are both `null`. Failed submissions leave the form open.
 
 Known trade-offs, accepted for now:
 

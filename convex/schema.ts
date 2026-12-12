@@ -12,6 +12,12 @@ export const vStatus = v.union(
   v.literal("archived")
 )
 
+export const vThankYou = v.object({
+  heading: v.optional(v.string()),
+  message: v.optional(v.string()),
+  link: v.optional(v.object({ label: v.string(), url: v.string() })),
+})
+
 export const submissionFields = {
   customerName: v.string(),
   customerCompany: v.optional(v.string()),
@@ -69,6 +75,7 @@ export default defineSchema({
       })
     ),
     isCollecting: v.boolean(),
+    thankYou: v.optional(vThankYou),
     submissionEmails: v.optional(v.boolean()),
     guidedQuestions: v.optional(v.array(v.string())),
     prompt: v.optional(v.string()),
