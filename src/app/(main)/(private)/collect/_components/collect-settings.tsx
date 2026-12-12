@@ -7,6 +7,7 @@ import { useEffect, useOptimistic, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { useDebouncedCallback } from "use-debounce"
 
+import { BrandingSettings } from "@/app/(main)/(private)/collect/_components/branding-settings"
 import { CollectionLink } from "@/components/collection-link"
 import { useProject } from "@/components/project-context"
 import { Badge } from "@/components/ui/badge"
@@ -119,6 +120,8 @@ function CollectForm() {
           </Field>
         </CardContent>
       </Card>
+
+      <BrandingSettings />
 
       <Card variant="flush">
         <CardHeader variant="compact">

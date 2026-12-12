@@ -48,10 +48,18 @@ export default defineSchema({
     name: v.string(),
     slug: v.string(),
     ownerId: v.id("users"),
+    branding: v.optional(
+      v.object({
+        logoStorageId: v.optional(v.id("_storage")),
+        accentColor: v.optional(v.string()),
+      })
+    ),
     isCollecting: v.boolean(),
     submissionEmails: v.optional(v.boolean()),
     prompt: v.optional(v.string()),
-  }).index("by_slug", ["slug"]),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_logo", ["branding.logoStorageId"]),
 
   members: defineTable({
     projectId: v.id("projects"),

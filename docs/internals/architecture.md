@@ -114,6 +114,18 @@ URL and the public collection link stable.
 | Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage new testimonial emails.            |
 | Account      | `/projects/<slug>/account`      | Edit the user's profile across projects while keeping the workspace open.   |
 
+In **Collect → Branding**, any project member can preview a logo and accent
+color, then save or reset them. The collection form uses the same branding
+when embedded. Without `projects.branding` it keeps the theme defaults.
+Widgets and the wall use their own settings.
+
+The browser converts a PNG, JPEG or WebP up to 2 MB into a static PNG at most
+320 pixels on either side. `branding.save` accepts image bytes, checks the PNG
+header, dimensions and size, and stores a new file in Convex. It deletes the
+old logo on replacement or removal. Logos cannot be reused as testimonial
+avatars. Only an open form returns branding from `collect.getForm`, limited to
+the resolved logo URL and six-digit hex color.
+
 The shared projects layout fetches memberships with the request's Convex token
 for the first render. The live membership query takes over when it resolves.
 The project switcher links directly to each dashboard. Switching also saves
