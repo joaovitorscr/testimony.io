@@ -1,15 +1,21 @@
 import { vGithubProfile } from "@convex-dev/auth/methods/github/server"
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server"
 import { getAuthUserId } from "@convex-dev/auth/server"
-import { ConvexError, v } from "convex/values"
+import { v } from "convex/values"
 
 import { components, internal } from "./_generated/api"
-import { env, internalMutation, mutation, query } from "./_generated/server"
+import { internalMutation, mutation, query } from "./_generated/server"
 import { requireUserId } from "./lib/access"
 
-const vMethod = v.union(
+export const experimental_reuseContext = true
+
+const vOAuthMethod = v.union(
   v.object({ name: v.literal("google"), profile: vGoogleProfile }),
-  v.object({ name: v.literal("github"), profile: vGithubProfile }),
+  v.object({ name: v.literal("github"), profile: vGithubProfile })
+)
+
+const vMethod = v.union(
+  vOAuthMethod,
   v.object({ name: v.literal("usernamePassword"), profile: v.object({}) })
 )
 
@@ -95,17 +101,9 @@ export const fillDevProfile = internalMutation({
 })
 
 export const onSignIn = internalMutation({
-  args: { method: vMethod, userId: v.id("users") },
+  args: { method: vOAuthMethod, userId: v.id("users") },
   returns: v.null(),
   handler: async (ctx, { method, userId }) => {
-    if (
-      method.name === "usernamePassword" &&
-      env.AUTH_DEV_PASSWORD !== "true"
-    ) {
-      throw new ConvexError(
-        "Email and password sign-in is turned off on this deployment."
-      )
-    }
     const user = await ctx.db.get("users", userId)
     if (user === null) {
       return null

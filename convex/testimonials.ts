@@ -6,6 +6,8 @@ import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/s
 import { requireMember } from "./lib/access";
 import { vStatus } from "./schema";
 
+export const experimental_reuseContext = true;
+
 export async function withAvatarUrl(ctx: QueryCtx, testimonial: Doc<"testimonials">) {
   return {
     ...testimonial,

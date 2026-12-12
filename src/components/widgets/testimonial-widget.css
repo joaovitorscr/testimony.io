@@ -1,0 +1,115 @@
+.tm-root {
+  --tm-bg: #fff;
+  --tm-fg: #181a22;
+  --tm-muted: #626778;
+  --tm-border: #e6e8f0;
+  color-scheme: light;
+  font-family:
+    var(--tm-font, Inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  letter-spacing: -0.011em;
+  padding: 2px;
+}
+.tm-root[data-theme="dark"] {
+  --tm-bg: #181a22;
+  --tm-fg: #eef0f6;
+  --tm-muted: #969cb0;
+  --tm-border: #262936;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .tm-root[data-theme="auto"] {
+    --tm-bg: #181a22;
+    --tm-fg: #eef0f6;
+    --tm-muted: #969cb0;
+    --tm-border: #262936;
+    color-scheme: dark;
+  }
+}
+.tm-root[data-layout="grid"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.tm-root[data-layout="list"] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tm-root figure {
+  position: relative;
+  margin: 0;
+  padding: 20px;
+  background: var(--tm-bg);
+  color: var(--tm-fg);
+  border-radius: 8px;
+  border: 1px solid var(--tm-border);
+  box-shadow: 0 1px 1px 0 rgb(15 23 42 / 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tm-root .tm-stars {
+  width: 80px;
+  height: 14px;
+  background: var(--tm-border);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 24 24' preserveAspectRatio='xMinYMid meet'%3E%3Cpolygon stroke='black' stroke-width='2' stroke-linejoin='round' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2'/%3E%3C/svg%3E")
+    repeat-x;
+}
+.tm-root .tm-stars > span {
+  display: block;
+  height: 100%;
+  background: var(--tm-accent);
+  overflow: hidden;
+  white-space: nowrap;
+  text-indent: 100%;
+}
+.tm-root blockquote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.tm-root figcaption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--tm-border);
+}
+.tm-root .tm-author {
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.tm-root .tm-author > div:first-child {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tm-root .tm-author > div + div {
+  font-size: 12px;
+  color: var(--tm-muted);
+}
+.tm-root .tm-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--tm-accent) 16%, var(--tm-bg));
+  color: color-mix(in srgb, var(--tm-accent) 70%, var(--tm-fg));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.tm-root .tm-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

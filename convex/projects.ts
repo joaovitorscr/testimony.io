@@ -13,6 +13,8 @@ import { COLLECT_LIMITS } from "./lib/collect"
 import { normalizeSlug, SLUG_PATTERN } from "./lib/slug"
 import { DEFAULT_WIDGET_SETTINGS } from "./widgets"
 
+export const experimental_reuseContext = true
+
 async function listForUser(ctx: QueryCtx, userId: Id<"users">) {
   const memberships = await ctx.db
     .query("members")

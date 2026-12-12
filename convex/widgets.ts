@@ -5,6 +5,8 @@ import { requireMember } from "./lib/access";
 import { widgetSettingsFields } from "./schema";
 import { listPublic } from "./testimonials";
 
+export const experimental_reuseContext = true;
+
 const vSettings = v.object(widgetSettingsFields);
 
 export const DEFAULT_WIDGET_SETTINGS: typeof vSettings.type = {

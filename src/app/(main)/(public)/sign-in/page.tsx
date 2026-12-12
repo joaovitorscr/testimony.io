@@ -6,6 +6,9 @@ import { env } from "@/env"
 
 import { LoginForm } from "./_components/login-form"
 
+/** The proxy redirects signed-in visitors before this public page renders. */
+export const dynamic = "force-static"
+
 const QUEUE = [
   {
     name: "Maya R.",

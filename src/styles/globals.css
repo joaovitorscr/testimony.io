@@ -408,6 +408,26 @@ body > main.min-h-svh {
   );
 }
 
+@utility sidebar-brand {
+  height: 1.125rem;
+  aspect-ratio: 921 / 157;
+  background: url("/branding_black.svg") center / contain no-repeat;
+
+  @variant dark {
+    background-image: url("/branding_white.svg");
+  }
+
+  [data-collapsible="icon"] & {
+    height: 1.25rem;
+    aspect-ratio: 1;
+    background-image: url("/logo_black.svg");
+
+    @variant dark {
+      background-image: url("/logo_white.svg");
+    }
+  }
+}
+
 [data-slot="sidebar-container"] {
   left: env(safe-area-inset-left);
   top: env(safe-area-inset-top);

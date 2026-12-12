@@ -12,6 +12,8 @@ import {
 import { trimToOptional } from "./lib/access"
 import { COLLECT_LIMITS } from "./lib/collect"
 
+export const experimental_reuseContext = true
+
 /**
  * Public writes are throttled per project (Convex sees no IP address). Every
  * submission waits for review, so this bounds bot noise.

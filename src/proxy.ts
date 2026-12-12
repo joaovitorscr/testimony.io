@@ -65,10 +65,13 @@ export default convexAuthNextjsProxy(
 
 /**
  * Skip /auth handlers, the public embed and API (cookie-free for CDN caching),
- * Next internals, and static files.
+ * Next internals, and static files. Public pages need the proxy only when
+ * cookies could require a session refresh or redirect.
  */
 export const config = {
   matcher: [
-    "/((?!auth(?:/|$)|embed/|api/v1/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|js)$).*)",
+    "/((?!sign-in(?:/|$)|c/|auth(?:/|$)|embed/|api/v1/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|js)$).*)",
+    { source: "/sign-in/:path*", has: [{ type: "header", key: "cookie" }] },
+    { source: "/c/:slug", has: [{ type: "header", key: "cookie" }] },
   ],
 }

@@ -25,15 +25,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { getInitials } from "@/lib/format"
 
 export function ProjectSwitcher() {
-  const { isMobile, state, setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const { project: activeProject, projects } = useProject()
   const setActive = useMutation(api.projects.setActive)
 
@@ -55,46 +50,35 @@ export function ProjectSwitcher() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <Tooltip delayDuration={350}>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  aria-label={`Switch project, ${activeProject.name}`}
-                  variant="switcher"
-                  size="lg"
-                >
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-xs border border-sidebar-border bg-sidebar font-mono text-label font-medium text-foreground">
-                    {getInitials(activeProject.name, 1)}
-                  </div>
-                  <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                    <span className="truncate text-compact font-medium text-foreground">
-                      {activeProject.name}
-                    </span>
-                    <span className="flex items-center gap-1.5 truncate font-mono text-label text-muted-foreground">
-                      <span
-                        aria-hidden="true"
-                        className={
-                          activeProject.isCollecting
-                            ? "size-1.5 shrink-0 rounded-full bg-success"
-                            : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
-                        }
-                      />
-                      <span className="truncate">{activeProject.slug}</span>
-                    </span>
-                  </div>
-                  <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent
-              side="right"
-              sideOffset={6}
-              align="center"
-              hidden={state !== "collapsed" || isMobile}
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              tooltip={activeProject.name}
+              aria-label={`Switch project, ${activeProject.name}`}
+              variant="switcher"
+              size="lg"
             >
-              {activeProject.name}
-            </TooltipContent>
-          </Tooltip>
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-xs border border-sidebar-border bg-sidebar font-mono text-label font-medium text-foreground">
+                {getInitials(activeProject.name, 1)}
+              </div>
+              <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-compact font-medium text-foreground">
+                  {activeProject.name}
+                </span>
+                <span className="flex items-center gap-1.5 truncate font-mono text-label text-muted-foreground">
+                  <span
+                    aria-hidden="true"
+                    className={
+                      activeProject.isCollecting
+                        ? "size-1.5 shrink-0 rounded-full bg-success"
+                        : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
+                    }
+                  />
+                  <span className="truncate">{activeProject.slug}</span>
+                </span>
+              </div>
+              <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-60"
             align="start"

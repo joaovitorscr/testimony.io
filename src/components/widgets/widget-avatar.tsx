@@ -14,41 +14,18 @@ export function WidgetAvatar({
   url: string | null
 }) {
   const [failed, setFailed] = useState(false)
-  const initials = getInitials(name, 2)
 
   return (
-    <div
-      style={{
-        width: "32px",
-        height: "32px",
-        borderRadius: "50%",
-        overflow: "hidden",
-        flexShrink: 0,
-        backgroundColor:
-          "color-mix(in srgb, var(--tm-accent) 16%, var(--tm-bg))",
-        color: "color-mix(in srgb, var(--tm-accent) 70%, var(--tm-fg))",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
+    <div className="tm-avatar" aria-hidden="true">
       {url === null || failed ? (
-        <span
-          aria-hidden="true"
-          style={{ fontSize: "11px", fontWeight: 600, letterSpacing: "0.02em" }}
-        >
-          {initials}
-        </span>
+        getInitials(name, 2)
       ) : (
         <Image
           src={url}
           alt=""
           width={32}
           height={32}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          onError={() => {
-            setFailed(true)
-          }}
+          onError={() => setFailed(true)}
         />
       )}
     </div>

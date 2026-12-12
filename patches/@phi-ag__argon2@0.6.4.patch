@@ -1,0 +1,53 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 552e26b251a1efbb9b7a325a5deace82a52516f4..7d9ee4b438620db718c393bdb08ed435ca8198ed 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -52,3 +52,6 @@ declare class Argon2 {
+     verify(encoded: string, password: string, type?: Argon2Type): void;
+ }
+ export default Argon2;
++
++export declare function hashPassword(password: string): Promise<string>;
++export declare function verifyPassword(password: string, phc: string): Promise<boolean>;
+diff --git a/dist/index.js b/dist/index.js
+index c25df9533a08c08b747afff1e78d6d184fbd0600..eed0b2e5c8a5092e6600bc410545002c9b21f35b 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -138,7 +138,10 @@ class Argon2 {
+         const ptr = this.#exports.malloc(length);
+         return {
+             ptr,
+-            [Symbol.dispose]: () => this.#exports.free(ptr)
++            [Symbol.dispose]: () => {
++                this.#heap().fill(0, ptr, ptr + length);
++                this.#exports.free(ptr);
++            }
+         };
+     }
+     #copyToHeap(array) {
+@@ -240,3 +243,25 @@ class Argon2 {
+     }
+ }
+ export default Argon2;
++
++import wasm from "./argon2.wasm";
++
++let cached;
++async function instance() {
++    if (!cached) cached = new Argon2(await WebAssembly.instantiate(wasm));
++    return cached;
++}
++// Reuse the Argon2 workspace. The allocator clears each temporary buffer before freeing it.
++export async function hashPassword(password) {
++    const argon2 = await instance();
++    return argon2.hash(password, {
++        type: Argon2Type.Argon2id, version: Argon2Version.Version13,
++        memoryCost: 16384, timeCost: 3, parallelism: 1,
++        hashLength: 32, salt: generateSalt(16),
++    }).encoded;
++}
++
++export async function verifyPassword(password, phc) {
++    const argon2 = await instance();
++    return argon2.tryVerify(phc, password, Argon2Type.Argon2id).success;
++}

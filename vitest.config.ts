@@ -32,7 +32,7 @@ export default defineConfig({
     ],
     server: {
       deps: {
-        inline: ["convex-test", "@convex-dev/auth", "password-hash-wasm"],
+        inline: ["convex-test", "@convex-dev/auth", "@phi-ag/argon2"],
       },
     },
     env: {

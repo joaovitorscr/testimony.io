@@ -9,6 +9,7 @@
     "dev:convex": "convex dev",
     "build": "next build",
     "start": "next start",
+    "start:workers": "node scripts/start-workers.ts",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",

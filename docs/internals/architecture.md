@@ -16,11 +16,38 @@ embeddable widget or through a public JSON API.
   [deployment.md](./deployment.md#local-development)). Sessions use the SSR
   setup: the refresh token lives in an `httpOnly` cookie set by the route
   handlers under `src/app/auth/`, and `src/proxy.ts` refreshes the access
-  token before each page request.
+  token before rendering. Cookie-free visits to the public form and the
+  prerendered sign-in page skip the proxy.
 - **Convex Rate Limiter** (`@convex-dev/rate-limiter`, registered in
   `convex/convex.config.ts`) throttles the public collection form.
 - **Vercel** hosts Next.js and its CDN caches the embed and the public API;
   **Convex Cloud** hosts the backend. See [deployment.md](./deployment.md).
+
+At the 100-session limit, the pnpm patch for Convex Auth checks the oldest
+session first. If its last refresh predates the creation of the second
+session, it can be evicted immediately. Otherwise it batches the remaining
+lookups to find the least recently refreshed session.
+
+The app's query and mutation modules opt in to Convex's experimental
+context reuse. The session, username, password and rate limiter modules
+opt in through pnpm patches. This saves repeated module initialization.
+Keep request data and identity inside handlers. Session, membership and
+rate limit checks still run against the current data in Convex.
+
+Development password hashing uses the SIMD build from `@phi-ag/argon2`.
+The pnpm patches let Convex reuse the WebAssembly instance and clear the
+temporary input and output buffers before freeing them. Every sign-in
+still runs a full password verification. The Argon2id v19 format stays
+compatible with Convex Auth 2.0.0 (16 MiB, three passes, one lane, a fresh
+16-byte salt and a 32-byte digest). Recheck compatibility in both directions
+when upgrading these packages.
+
+The deployment flag selects the password handlers when Convex loads the
+module. Disabled deployments reject requests before looking up accounts.
+Development password sign-ins leave profile updates to `fillDevProfile`.
+Updating the same user during an immediate sign-in would cause Convex to
+retry the password check. For these accounts, `lastSignedInAt` records the
+initial sign-up. OAuth sign-ins update it on each login.
 
 ## Data model
 
@@ -162,9 +189,10 @@ snippet: an iframe of `/embed/<widgetId>` and `public/embed.js`.
 - `embed.js` resizes every widget iframe on the page from those messages,
   checking the sender's origin and window. Without the script the iframe keeps
   the height in its style attribute and scrolls.
-- Styles are inline and scoped to `.tm-root`, with the theme (light, dark, or
-  auto from `prefers-color-scheme`) and accent as CSS variables. The grid wraps
-  cards to the available width.
+- The widget renders up to 100 approved quotes in the initial HTML. Its client
+  component receives the quote data so the server component payload stays
+  small. Cards share a stylesheet scoped to `.tm-root`, with the theme and
+  accent as CSS variables. The grid wraps cards to the available width.
 
 ### Public API (v1)
 

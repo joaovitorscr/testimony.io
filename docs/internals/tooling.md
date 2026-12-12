@@ -13,6 +13,12 @@ pnpm is the package manager. Bun runs only in CI, for `bun check`. Don't add a
 package script named `check`: `bun check` would run it instead of the type
 checker.
 
+After `pnpm build`, `pnpm start:workers` serves the same build with up to
+four Next.js processes sharing a port. Use it for concurrent local workloads
+on a multicore machine with enough memory for multiple copies of Next.js.
+It accepts the usual `next start` flags. `pnpm start` still uses one process.
+Vercel manages its own concurrency.
+
 ## Linting (oxlint)
 
 `.oxlintrc.json` mirrors ConnectVistoriasIA's ruleset:

@@ -17,14 +17,18 @@ describe("development email + password", () => {
     expect(users).toHaveLength(0);
   });
 
-  test("signs up with the email as the profile, then signs in", async () => {
+  test("can sign in before the development profile finishes and still respects the opt-in", async () => {
     expect.hasAssertions();
     vi.stubEnv("AUTH_DEV_PASSWORD", "true");
+    vi.resetModules();
     vi.useFakeTimers();
     const backend = setupBackend();
 
     const signUp = await backend.mutation(api.auth.signUpWithUsernamePassword, credentials);
     expect(signUp.status).toBe("complete");
+    await expect(
+      backend.mutation(api.auth.signInWithUsernamePassword, credentials),
+    ).resolves.toMatchObject({ status: "complete" });
     await backend.finishAllScheduledFunctions(() => {
       vi.runAllTimers();
     });
@@ -37,7 +41,18 @@ describe("development email + password", () => {
       backend.mutation(api.auth.signInWithUsernamePassword, credentials),
     ).resolves.toMatchObject({ status: "complete" });
     await expect(
-      backend.mutation(api.auth.signInWithUsernamePassword, { ...credentials, password: "wrong" }),
-    ).resolves.toMatchObject({ status: "error" });
+      backend.mutation(api.auth.signInWithUsernamePassword, {
+        ...credentials,
+        password: "incorrect horse battery",
+      }),
+    ).resolves.toMatchObject({
+      status: "error",
+      userError: { error: "INVALID_CREDENTIALS" },
+    });
+    vi.stubEnv("AUTH_DEV_PASSWORD", undefined);
+    vi.resetModules();
+    await expect(
+      backend.mutation(api.auth.signInWithUsernamePassword, credentials),
+    ).rejects.toThrow("turned off");
   });
 });

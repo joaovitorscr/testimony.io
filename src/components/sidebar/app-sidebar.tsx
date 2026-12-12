@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import type { ComponentProps } from "react"
 
@@ -33,38 +32,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
             aria-label="Project dashboard"
             className="flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
-            <Image
-              className="h-4.5 w-auto group-data-[collapsible=icon]:hidden dark:hidden"
-              src="/branding_black.svg"
-              alt="Testimony.io"
-              width={118}
-              height={20}
-              priority
-            />
-            <Image
-              className="hidden h-4.5 w-auto dark:block dark:group-data-[collapsible=icon]:hidden"
-              src="/branding_white.svg"
-              alt="Testimony.io"
-              width={118}
-              height={20}
-              priority
-            />
-            <Image
-              className="hidden size-5 group-data-[collapsible=icon]:block dark:group-data-[collapsible=icon]:hidden"
-              src="/logo_black.svg"
-              alt="Testimony.io"
-              width={20}
-              height={20}
-              priority
-            />
-            <Image
-              className="hidden size-5 dark:group-data-[collapsible=icon]:block"
-              src="/logo_white.svg"
-              alt="Testimony.io"
-              width={20}
-              height={20}
-              priority
-            />
+            <span className="sidebar-brand" aria-hidden="true" />
           </Link>
           <SidebarTrigger
             className="group-data-[collapsible=icon]:hidden"

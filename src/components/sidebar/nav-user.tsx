@@ -25,15 +25,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { getInitials } from "@/lib/format"
 
 export function NavUser() {
-  const { isMobile, state, setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const { basePath } = useProject()
   const pathname = usePathname()
   const router = useRouter()
@@ -65,45 +60,31 @@ export function NavUser() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <Tooltip delayDuration={350}>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  aria-label={`Account menu, ${displayName}`}
-                  variant="user"
-                  size="lg"
-                  isActive={isAccountPage}
-                >
-                  <Avatar bordered className="size-7">
-                    <AvatarImage
-                      src={user.image ?? undefined}
-                      alt={displayName}
-                    />
-                    <AvatarFallback variant="sidebar">{initial}</AvatarFallback>
-                  </Avatar>
-                  <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                    <span className="truncate text-compact font-medium text-foreground">
-                      {displayName}
-                    </span>
-                    {user.email !== null && (
-                      <span className="truncate text-label text-muted-foreground">
-                        {user.email}
-                      </span>
-                    )}
-                  </div>
-                  <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent
-              side="right"
-              sideOffset={6}
-              align="center"
-              hidden={state !== "collapsed" || isMobile}
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              tooltip={displayName}
+              aria-label={`Account menu, ${displayName}`}
+              variant="user"
+              size="lg"
+              isActive={isAccountPage}
             >
-              {displayName}
-            </TooltipContent>
-          </Tooltip>
+              <Avatar bordered className="size-7">
+                <AvatarImage src={user.image ?? undefined} alt={displayName} />
+                <AvatarFallback variant="sidebar">{initial}</AvatarFallback>
+              </Avatar>
+              <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-compact font-medium text-foreground">
+                  {displayName}
+                </span>
+                {user.email !== null && (
+                  <span className="truncate text-label text-muted-foreground">
+                    {user.email}
+                  </span>
+                )}
+              </div>
+              <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
             side={isMobile ? "bottom" : "right"}

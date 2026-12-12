@@ -171,16 +171,23 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+packageExtensionsChecksum: sha256-ZBMusMm7n21zYLPbYiC+OnoYwXs+NitmQqqiZ5AlvOc=
+
+patchedDependencies:
+  '@convex-dev/auth@2.0.0': 2fd9dbd13f6ae24cd6322da2b6e587ee1b3656f7612c97c2c6c03e68f3893dbf
+  '@convex-dev/rate-limiter@0.4.3': 1650defaf3cff6ed5b0f403a938cd8eb5cac85156ac788201a88c37674e0248a
+  '@phi-ag/argon2@0.6.4': eb419d788bc1d35af8a29af171f6534bee314ab6c41d03b3c14d698d6823160a
+
 importers:
 
   .:
     dependencies:
       '@convex-dev/auth':
         specifier: 2.0.0
-        version: 2.0.0(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(next@16.0.10(@babel/core@7.29.13)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)
+        version: 2.0.0(patch_hash=2fd9dbd13f6ae24cd6322da2b6e587ee1b3656f7612c97c2c6c03e68f3893dbf)(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(next@16.0.10(@babel/core@7.29.13)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)
       '@convex-dev/rate-limiter':
         specifier: ^0.4.3
-        version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)
+        version: 0.4.3(patch_hash=1650defaf3cff6ed5b0f403a938cd8eb5cac85156ac788201a88c37674e0248a)(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.9.2(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(effect@3.21.0)(react-hook-form@7.92.0(@types/react@19.2.7)(react@19.2.3))(zod@4.6.7)
@@ -1740,6 +1747,9 @@ packages:
   '@peculiar/x509@2.2.0':
     resolution: {integrity: sha512-adpW58ySPQMOUPv8pTKT3RIyCFqfUFt8X05ukPdtkQToXDVr8dMtxuenik1yx8tNFTbpApWsM/Hi5SzlIx48+Q==}
     engines: {node: '>=20.0.0'}
+
+  '@phi-ag/argon2@0.6.4':
+    resolution: {integrity: sha512-Ph0cdoL9R63jJRqnilxSc/FD7KOlWGAIzkmV0jpMJ1a+HGKjEOrfLxHj6u1hrkqw0S7yBJERx9S3wEzXfE3EDA==}
 
   '@radix-ui/number@1.1.3':
     resolution: {integrity: sha512-Road2bidD0uu/1BGDOWNdPI06g0lIRy6IF9GZcIrDK2KGItfor8IQwQa+yM2ERgHM1MmHxaxpTzk0/Jp42lNfA==}
@@ -4949,10 +4959,11 @@ snapshots:
       '@babel/helper-string-parser': 7.29.14
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@convex-dev/auth@2.0.0(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(next@16.0.10(@babel/core@7.29.13)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)':
+  '@convex-dev/auth@2.0.0(patch_hash=2fd9dbd13f6ae24cd6322da2b6e587ee1b3656f7612c97c2c6c03e68f3893dbf)(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(next@16.0.10(@babel/core@7.29.13)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)':
     dependencies:
       '@convex-dev/batch-worker': 0.3.6(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)
       '@convex-dev/rate-limiter': 0.3.2(convex@1.50.0(react@19.2.3))(react@19.2.3)
+      '@phi-ag/argon2': 0.6.4(patch_hash=eb419d788bc1d35af8a29af171f6534bee314ab6c41d03b3c14d698d6823160a)
       '@simplewebauthn/browser': 14.0.0
       '@simplewebauthn/server': 14.1.0
       convex: 1.50.0(react@19.2.3)
@@ -4999,7 +5010,7 @@ snapshots:
     optionalDependencies:
       react: 19.2.3
 
-  '@convex-dev/rate-limiter@0.4.3(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)':
+  '@convex-dev/rate-limiter@0.4.3(patch_hash=1650defaf3cff6ed5b0f403a938cd8eb5cac85156ac788201a88c37674e0248a)(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)':
     dependencies:
       '@convex-dev/batch-worker': 0.3.5(@standard-schema/spec@1.1.0)(convex@1.50.0(react@19.2.3))(hono@4.13.18)(prettier@3.10.1)(react@19.2.3)(typescript@5.9.3)(zod@4.6.7)
       convex: 1.50.0(react@19.2.3)
@@ -5797,6 +5808,8 @@ snapshots:
       pvtsutils: 1.3.6
       tslib: 2.9.1
       tsyringe: 4.10.0
+
+  '@phi-ag/argon2@0.6.4(patch_hash=eb419d788bc1d35af8a29af171f6534bee314ab6c41d03b3c14d698d6823160a)': {}
 
   '@radix-ui/number@1.1.3': {}
 
