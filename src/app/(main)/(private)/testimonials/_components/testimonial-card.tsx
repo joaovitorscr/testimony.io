@@ -1,6 +1,7 @@
 import type { api } from "@convex/_generated/api"
 import type { FunctionReturnType } from "convex/server"
 import { format } from "date-fns"
+import { PinIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { RatingStars } from "@/components/rating-stars"
@@ -45,7 +46,10 @@ export function TestimonialCard({
           ) : (
             <RatingStars value={testimonial.rating} />
           )}
-          <Badge variant={badge.variant}>{badge.label}</Badge>
+          <Badge variant={badge.variant}>
+            {testimonial.featured && <PinIcon aria-hidden="true" />}
+            {testimonial.featured ? "Featured" : badge.label}
+          </Badge>
         </div>
 
         <blockquote

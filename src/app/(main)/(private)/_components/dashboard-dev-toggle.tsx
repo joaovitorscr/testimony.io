@@ -63,6 +63,7 @@ function FixtureDashboardOverview({ mode }: { mode: DashboardFixtureMode }) {
         readOnly
         counts={fixture.counts}
         approved={fixture.approved}
+        preview={fixture.approved}
         widget={fixture.widget}
         recentPending={fixture.pending}
       />

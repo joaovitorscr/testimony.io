@@ -37,6 +37,42 @@ describe("reviewing testimonials", () => {
     await expect(list("archived")).resolves.toStrictEqual([]);
   });
 
+  test("only members can feature approved quotes and leaving approval clears the pin", async () => {
+    expect.hasAssertions();
+    const backend = setupBackend();
+    const { owner, projectId } = await acmeProject(backend);
+    const member = await signInAs(backend);
+    await backend.mutation(api.collect.submit, review);
+    const { page } = await owner.as.query(api.testimonials.list, {
+      projectId,
+      status: "pending",
+      paginationOpts: { numItems: 1, cursor: null },
+    });
+    const { _id: id } = only(page);
+    const feature = () => member.as.mutation(api.testimonials.setFeatured, { id, featured: true });
+    const read = () => backend.run(async (ctx) => ctx.db.get("testimonials", id));
+    const approve = () => owner.as.mutation(api.testimonials.setStatus, { id, status: "approved" });
+    await approve();
+    await expect(feature()).rejects.toThrow("Project not found");
+    await expect(backend.mutation(api.testimonials.setFeatured, { id, featured: true }))
+      .rejects.toThrow("Not signed in");
+    await backend.run(async (ctx) =>
+      ctx.db.insert("members", { projectId, userId: member.userId, role: "member" }),
+    );
+
+    for (const status of ["archived", "pending"] as const) {
+      await feature();
+      await approve();
+      expect((await read())?.featured).toBe(true);
+      await owner.as.mutation(api.testimonials.setStatus, { id, status });
+      await expect(feature()).rejects.toThrow("Only approved");
+      await expect(owner.as.query(api.testimonials.listApproved, { projectId, order: "newest" }))
+        .resolves.toStrictEqual([]);
+      await approve();
+      expect((await read())?.featured).toBeUndefined();
+    }
+  });
+
   test("strangers can neither read nor change a project's testimonials", async () => {
     expect.hasAssertions();
     const backend = setupBackend();
