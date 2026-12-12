@@ -601,3 +601,13 @@ button,
     --tw-exit-opacity: 0;
   }
 }
+
+[data-wall-theme="dark"] {
+  @apply bg-dark-surface text-light-surface;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-wall-theme="auto"] {
+    @apply bg-dark-surface text-light-surface;
+  }
+}
