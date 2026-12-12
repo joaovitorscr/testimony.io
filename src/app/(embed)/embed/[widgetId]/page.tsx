@@ -4,6 +4,7 @@ import { TestimonialWidget } from "@/components/widgets/testimonial-widget"
 import { publicWidgetClient } from "@/lib/public-widget"
 
 import { EmbedResize } from "./embed-resize"
+import { EmbedView } from "./embed-view"
 
 export const revalidate = 60
 
@@ -24,10 +25,13 @@ export default async function EmbedPage({
   return (
     <>
       {result.status === "ok" ? (
-        <TestimonialWidget
-          testimonials={result.testimonials}
-          settings={result.settings}
-        />
+        <>
+          <TestimonialWidget
+            testimonials={result.testimonials}
+            settings={result.settings}
+          />
+          <EmbedView widgetId={widgetId} />
+        </>
       ) : (
         <p
           style={{

@@ -34,6 +34,10 @@ export const widgetSettingsFields = {
   showAvatar: v.boolean(),
 }
 
+export const viewDays = v.array(
+  v.object({ day: v.number(), count: v.number() })
+)
+
 export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
@@ -102,4 +106,12 @@ export default defineSchema({
     ...widgetSettingsFields,
     tagFilter: v.optional(v.string()),
   }).index("by_project", ["projectId"]),
+
+  widgetViews: defineTable({
+    widgetId: v.id("widgets"),
+    total: v.number(),
+    days: viewDays,
+    minute: v.number(),
+    minuteCount: v.number(),
+  }).index("by_widget", ["widgetId"]),
 })

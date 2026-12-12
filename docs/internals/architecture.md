@@ -61,6 +61,7 @@ Defined in `convex/schema.ts`.
 | `testimonials`    | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
 | `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
 | `widgets`         | Named project widgets with independent settings, tag filters and public IDs for embeds and API calls.     |
+| `widgetViews`     | One aggregate per viewed widget, with a total, seven UTC days and a per-minute write cap.                 |
 
 A testimonial's `status` is `pending` until a member reviews it, then
 `approved` (eligible for display) or `archived` (kept, shown nowhere). The
@@ -310,6 +311,26 @@ first 100 enters the widget without scanning the project.
 - The rating badge averages only rated matches and shows the number of
   ratings. With no ratings or with ratings hidden, it shows the number of
   matching testimonials. An empty selection leaves the embed empty.
+
+#### Widget views
+
+Display subscribes to `widgets.getViews` for the selected widget. Only members
+of its project can read the counts. The total starts at zero when counting
+begins. The seven-day breakdown includes today in UTC and fills gaps with
+zeroes. Deleting a widget removes its counter.
+
+The cached iframe watches the rendered widget with `IntersectionObserver`.
+Once it enters the viewport in a visible tab, the iframe sends one
+best-effort POST to `/embed/<widgetId>/view`, omitting credentials and
+referrer. Existing snippets work without changes. Empty widgets, standalone
+pages, previews, the wall and public API reads do not send views.
+
+`widgets.recordView` accepts only the public widget ID, checks it still
+exists and increments the aggregate using server time. It stores no events,
+visitor IDs, cookies, IP addresses or referrers. Counts are approximate
+views. Reloads count again, blocked requests can be missed and anyone with
+the ID can submit a view. Each widget accepts at most 300 increments per
+UTC minute, so bursts or spam can crowd out legitimate views.
 
 ### Sharing the Wall of Love
 

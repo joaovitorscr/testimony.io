@@ -14,6 +14,7 @@ import { InstallSnippet } from "./install-snippet"
 import { WidgetConfigurator } from "./widget-configurator"
 import { WidgetPicker } from "./widget-picker"
 import { WidgetPreview } from "./widget-preview"
+import { WidgetViews } from "./widget-views"
 
 /** Settings beside a live preview, with the embed code underneath. */
 export function DisplayEditor() {
@@ -38,6 +39,7 @@ export function DisplayEditor() {
   return (
     <>
       <WidgetPicker widgets={widgets} widget={widget} onSelect={setSelected} />
+      <WidgetViews widgetId={widget._id} />
       <Editor key={widget._id} widget={widget} />
     </>
   )
