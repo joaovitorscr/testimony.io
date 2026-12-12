@@ -8,6 +8,7 @@ import {
   type QueryCtx,
   query,
 } from "./_generated/server"
+import { stopCampaign } from "./campaigns"
 import { requireMember, requireUserId, trimToOptional } from "./lib/access"
 import { COLLECT_LIMITS, guidedQuestionsError } from "./lib/collect"
 import { normalizeSlug, SLUG_PATTERN } from "./lib/slug"
@@ -168,6 +169,7 @@ export const updateCollection = mutation({
   returns: v.null(),
   handler: async (ctx, { projectId, isCollecting, prompt }) => {
     await requireMember(ctx, projectId)
+    if (isCollecting === false) await stopCampaign(ctx, projectId)
     await ctx.db.patch("projects", projectId, {
       ...(isCollecting === undefined ? {} : { isCollecting }),
       ...(prompt === undefined

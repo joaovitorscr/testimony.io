@@ -10,9 +10,11 @@
 
 import type * as auth from "../auth.js";
 import type * as branding from "../branding.js";
+import type * as campaigns from "../campaigns.js";
 import type * as collect from "../collect.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_analytics from "../lib/analytics.js";
+import type * as lib_campaigns from "../lib/campaigns.js";
 import type * as lib_collect from "../lib/collect.js";
 import type * as lib_delivery from "../lib/delivery.js";
 import type * as lib_slug from "../lib/slug.js";
@@ -35,9 +37,11 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   branding: typeof branding;
+  campaigns: typeof campaigns;
   collect: typeof collect;
   "lib/access": typeof lib_access;
   "lib/analytics": typeof lib_analytics;
+  "lib/campaigns": typeof lib_campaigns;
   "lib/collect": typeof lib_collect;
   "lib/delivery": typeof lib_delivery;
   "lib/slug": typeof lib_slug;

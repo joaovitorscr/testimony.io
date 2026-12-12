@@ -117,6 +117,11 @@ URL and the public collection link stable.
 | Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage new testimonial emails.            |
 | Account      | `/projects/<slug>/account`      | Edit the user's profile across projects while keeping the workspace open.   |
 
+In **Collect → Email campaigns**, owners can [request testimonials by
+email](./email-campaigns.md). The `campaigns` table holds the queue and
+counts. The `campaignRecipients` table stores project-scoped opt-outs.
+Only `campaigns.unsubscribe` is public to recipients with a private token.
+
 In **Collect → Branding**, any project member can preview a logo and accent
 color, then save or reset them. The collection form uses the same branding
 when embedded. Without `projects.branding` it keeps the theme defaults.
