@@ -27,11 +27,16 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { getInitials } from "@/lib/format"
 
 type User = NonNullable<FunctionReturnType<typeof api.users.me>>
 
 const profileFormSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(80, "Name can have at most 80 characters"),
 })
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>
@@ -85,7 +90,7 @@ function ProfileSection({ user }: { user: User }) {
                   alt={user.name ?? "User"}
                 />
                 <AvatarFallback variant="large">
-                  {(user.name ?? "U").charAt(0).toUpperCase()}
+                  {getInitials(user.name ?? user.email ?? "U", 1)}
                 </AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-col">
@@ -110,13 +115,17 @@ function ProfileSection({ user }: { user: User }) {
                     <Input
                       {...field}
                       id="name"
+                      autoComplete="name"
+                      enterKeyHint="done"
                       type="text"
+                      maxLength={80}
                       placeholder="Your name"
+                      aria-describedby="name-error"
                       aria-invalid={fieldState.invalid}
                     />
-                    {fieldState.invalid && (
+                    <div className="field-message" id="name-error">
                       <FieldError errors={[fieldState.error]} />
-                    )}
+                    </div>
                   </Field>
                 )}
               />
@@ -142,6 +151,7 @@ function ProfileSection({ user }: { user: User }) {
         <CardFooter variant="muted" className="justify-end">
           <Button
             type="submit"
+            className="min-w-28"
             size="sm"
             disabled={form.formState.isSubmitting || !form.formState.isDirty}
           >

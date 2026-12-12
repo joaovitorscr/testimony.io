@@ -1,6 +1,7 @@
 import { ArrowUpRightIcon } from "lucide-react"
 import Image from "next/image"
 
+import { ThemeMenu } from "@/components/theme"
 import { env } from "@/env"
 
 import { LoginForm } from "./_components/login-form"
@@ -23,36 +24,39 @@ export default function LoginPage() {
         <Image
           src="/branding_black.svg"
           alt="Testimony.io"
-          width={148}
-          height={24}
+          width={921}
+          height={157}
           priority
           className="h-5 w-auto dark:hidden"
         />
         <Image
           src="/branding_white.svg"
           alt="Testimony.io"
-          width={148}
-          height={24}
+          width={921}
+          height={157}
           priority
           className="hidden h-5 w-auto dark:block"
         />
-        <a
-          href="https://github.com/joaovitorscr/testimony.io"
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-        >
-          Open source
-          <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
-        </a>
+        <div className="flex items-center gap-2 sm:gap-4">
+          <a
+            href="https://github.com/joaovitorscr/testimony.io"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            Open source
+            <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
+          </a>
+          <ThemeMenu />
+        </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1300px] flex-1 items-center gap-10 px-4 pb-10 sm:px-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-16">
+      <div className="mx-auto grid w-full max-w-[1300px] flex-1 grid-cols-1 items-center gap-10 px-4 pb-10 sm:px-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-16">
         <LoginForm devPassword={env.NODE_ENV === "development"} />
 
         <section
           aria-label="Product preview"
-          className="flex items-center justify-center rounded-md cursory-wash p-5 sm:p-12"
+          className="flex min-w-0 items-center justify-center rounded-md cursory-wash p-4 [overflow-wrap:anywhere] sm:p-12"
         >
           <div className="w-full max-w-[640px] overflow-hidden rounded-window bg-chrome shadow-window">
             <div className="flex h-[34px] items-center gap-3 border-b border-border px-3">
@@ -61,7 +65,7 @@ export default function LoginPage() {
                 <span className="size-[9px] rounded-full bg-foreground/20" />
                 <span className="size-[9px] rounded-full bg-foreground/20" />
               </span>
-              <span className="font-mono text-label text-muted-foreground">
+              <span className="truncate font-mono text-label text-muted-foreground">
                 testimony.io/testimonials
               </span>
             </div>

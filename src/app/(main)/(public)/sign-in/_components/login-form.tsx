@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { FieldError, FieldSeparator } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Google } from "@/components/ui/svgs/google"
+import { projectReturnPath } from "@/lib/project-url"
 import { cn } from "@/lib/utils"
 
 import { DevPasswordForm } from "./dev-password-form"
@@ -68,20 +69,28 @@ export function LoginForm({
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace("/")
+      router.replace(
+        projectReturnPath(
+          new URLSearchParams(window.location.search).get("next")
+        )
+      )
     }
   }, [isAuthenticated, router])
 
   const start = async (provider: "google" | "github") => {
     setStartError(null)
     setPending(provider)
-    const result = await (provider === "google"
-      ? signInWithGoogle()
-      : signInWithGithub())
-    if (result.status === "redirect") {
-      return
+    try {
+      const result = await (provider === "google"
+        ? signInWithGoogle()
+        : signInWithGithub())
+      if (result.status === "redirect") {
+        return
+      }
+      console.error(`${provider} sign-in failed to start`, result.userError)
+    } catch (error) {
+      console.error("Sign-in failed to start", error)
     }
-    console.error(`${provider} sign-in failed to start`, result.userError)
     setStartError("Couldn't start sign-in. Please try again.")
     setPending(null)
   }

@@ -46,6 +46,7 @@ function CodeBlock({
           type="button"
           variant={copied ? "mint" : "ghost"}
           size="xs"
+          className="min-w-22"
           aria-label={copied ? `${label} copied` : `Copy ${label}`}
           onClick={() => {
             void copy(

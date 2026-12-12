@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { convexAuthNextjsProxy, nextjsProxyRedirect } from "@/lib/convex-auth"
+import { projectReturnPath } from "@/lib/project-url"
 
 const PUBLIC_PREFIXES = ["/sign-in", "/sign-up", "/c/"]
 
@@ -20,10 +21,17 @@ export default convexAuthNextjsProxy(async (request, { isAuthenticated }) => {
   const authed = await isAuthenticated()
 
   if (!isAuthPage && !authed) {
-    return nextjsProxyRedirect(request, "/sign-in")
+    const next = projectReturnPath(pathname + request.nextUrl.search)
+    return nextjsProxyRedirect(
+      request,
+      next === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(next)}`
+    )
   }
   if (isAuthPage && authed) {
-    return nextjsProxyRedirect(request, "/")
+    return nextjsProxyRedirect(
+      request,
+      projectReturnPath(request.nextUrl.searchParams.get("next"))
+    )
   }
   return NextResponse.next()
 })

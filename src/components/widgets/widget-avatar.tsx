@@ -1,17 +1,20 @@
-"use client";
+"use client"
 
-import Image from "next/image";
-import { useState } from "react";
+import Image from "next/image"
+import { useState } from "react"
+
+import { getInitials } from "@/lib/format"
 
 /** Customer photo for a widget card, falling back to initials. */
-export function WidgetAvatar({ name, url }: { name: string; url: string | null }) {
-  const [failed, setFailed] = useState(false);
-  const initials = name
-    .split(/\s+/u)
-    .map((word) => word.charAt(0))
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+export function WidgetAvatar({
+  name,
+  url,
+}: {
+  name: string
+  url: string | null
+}) {
+  const [failed, setFailed] = useState(false)
+  const initials = getInitials(name, 2)
 
   return (
     <div
@@ -21,7 +24,8 @@ export function WidgetAvatar({ name, url }: { name: string; url: string | null }
         borderRadius: "50%",
         overflow: "hidden",
         flexShrink: 0,
-        backgroundColor: "color-mix(in srgb, var(--tm-accent) 16%, var(--tm-bg))",
+        backgroundColor:
+          "color-mix(in srgb, var(--tm-accent) 16%, var(--tm-bg))",
         color: "color-mix(in srgb, var(--tm-accent) 70%, var(--tm-fg))",
         display: "flex",
         alignItems: "center",
@@ -43,10 +47,10 @@ export function WidgetAvatar({ name, url }: { name: string; url: string | null }
           height={32}
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
           onError={() => {
-            setFailed(true);
+            setFailed(true)
           }}
         />
       )}
     </div>
-  );
+  )
 }

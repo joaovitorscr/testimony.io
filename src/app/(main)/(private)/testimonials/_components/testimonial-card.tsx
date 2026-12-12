@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { RatingStars } from "@/components/rating-stars"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { getInitials } from "@/lib/format"
 
 export type Testimonial = FunctionReturnType<
   typeof api.testimonials.list
@@ -47,7 +48,10 @@ export function TestimonialCard({
           <Badge variant={badge.variant}>{badge.label}</Badge>
         </div>
 
-        <blockquote className="text-lead leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground">
+        <blockquote
+          dir="auto"
+          className="text-lead leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground"
+        >
           {testimonial.text}
         </blockquote>
 
@@ -55,17 +59,17 @@ export function TestimonialCard({
           <Avatar className="size-7">
             <AvatarImage src={testimonial.avatarUrl ?? undefined} alt="" />
             <AvatarFallback>
-              {testimonial.customerName.charAt(0).toUpperCase()}
+              {getInitials(testimonial.customerName, 1)}
             </AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 flex-col">
-            <p className="truncate text-xs font-medium text-foreground">
+          <div dir="auto" className="flex min-w-0 flex-col">
+            <p className="text-xs font-medium [overflow-wrap:anywhere] text-foreground">
               {testimonial.customerName}
             </p>
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">
               {role === "" ? "" : `${role} · `}
               <time
-                className="font-mono text-label tabular-nums"
+                className="font-mono text-label whitespace-nowrap tabular-nums"
                 dateTime={new Date(testimonial._creationTime).toISOString()}
               >
                 {format(testimonial._creationTime, "MMM d, yyyy")}

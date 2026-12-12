@@ -36,7 +36,7 @@ export function CollectionLink({ id = "collection-link" }: { id?: string }) {
           event.target.select()
         }}
       />
-      <InputGroupAddon align="inline-end">
+      <InputGroupAddon align="inline-end" className="has-[>button]:mr-0">
         <InputGroupButton
           size="icon-xs"
           variant={copied ? "mint" : "ghost"}

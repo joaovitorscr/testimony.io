@@ -45,7 +45,7 @@ export function CollectStatus({
         </div>
         <div className="flex flex-col gap-1.5">
           {projectName !== undefined && (
-            <p className="font-mono text-label tracking-widest text-muted-foreground uppercase">
+            <p className="font-mono text-label tracking-widest [overflow-wrap:anywhere] text-muted-foreground uppercase">
               {projectName}
             </p>
           )}

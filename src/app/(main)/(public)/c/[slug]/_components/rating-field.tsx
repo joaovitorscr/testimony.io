@@ -26,7 +26,7 @@ export function RatingField({
         How would you rate it?{" "}
         <span className="font-normal text-muted-foreground">(optional)</span>
       </FieldLegend>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div
           className="flex gap-0.5"
           onPointerLeave={() => {
@@ -40,19 +40,21 @@ export function RatingField({
               aria-label={`${star} out of 5, ${SENTIMENT[star]}`}
               aria-pressed={value === star}
               onClick={() => {
+                setPreview(0)
                 onChange(value === star ? 0 : star)
               }}
-              onPointerEnter={() => {
-                setPreview(star)
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") setPreview(star)
               }}
-              onFocus={() => {
-                setPreview(star)
+              onFocus={(event) => {
+                if (event.currentTarget.matches(":focus-visible"))
+                  setPreview(star)
               }}
               onBlur={() => {
                 setPreview(0)
               }}
               className={cn(
-                "rounded-md p-1 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "inline-flex items-center justify-center rounded-md p-1 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 pointer-coarse:size-11",
                 shown >= star ? "text-warning" : "text-muted-foreground/35"
               )}
             >
@@ -65,18 +67,23 @@ export function RatingField({
         <span
           aria-live="polite"
           className={cn(
-            "text-sm font-medium tabular-nums",
+            "min-h-5 min-w-[4.5rem] text-sm font-medium tabular-nums pointer-coarse:hidden",
             preview === 0 ? "text-foreground" : "text-muted-foreground"
           )}
         >
           {shown === 0 ? "" : SENTIMENT[shown]}
         </span>
       </div>
-      {value > 0 && (
-        <p className="mt-1.5 text-xs text-muted-foreground">
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        <span className="pointer-coarse:hidden">
           Pick the same star again to clear.
-        </p>
-      )}
+        </span>
+        <span className="hidden pointer-coarse:inline" aria-live="polite">
+          {shown === 0
+            ? "Tap a star to rate."
+            : `${SENTIMENT[shown]} · Tap again to clear.`}
+        </span>
+      </p>
     </FieldSet>
   )
 }

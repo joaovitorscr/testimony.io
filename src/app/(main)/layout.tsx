@@ -1,36 +1,46 @@
-import type { Metadata } from "next";
-import { EB_Garamond, Geist, IBM_Plex_Mono } from "next/font/google";
-import { NuqsAdapter } from "nuqs/adapters/next/app";
+import type { Metadata, Viewport } from "next"
+import { ThemeProvider } from "next-themes"
+import { EB_Garamond, Geist, IBM_Plex_Mono } from "next/font/google"
+import { NuqsAdapter } from "nuqs/adapters/next/app"
 
-import "@/styles/globals.css";
+import "@/styles/globals.css"
 
-import { Suspense } from "react";
+import { Suspense } from "react"
 
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { env } from "@/env";
-import { ConvexAuthNextjsServerProvider } from "@/lib/convex-auth";
+import { ThemeChrome } from "@/components/theme"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { env } from "@/env"
+import { ConvexAuthNextjsServerProvider } from "@/lib/convex-auth"
 
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
+  display: "optional",
+})
 
 const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
+  display: "optional",
   weight: ["400", "500"],
-});
+})
 
 const ebGaramond = EB_Garamond({
   variable: "--font-eb-garamond",
   subsets: ["latin"],
+  display: "optional",
   weight: ["400"],
   style: ["normal", "italic"],
-});
+})
 
-const siteUrl = env.NEXT_PUBLIC_APP_URL;
+const siteUrl = env.NEXT_PUBLIC_APP_URL
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+}
 
 export const metadata: Metadata = {
   title: {
@@ -94,27 +104,34 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-};
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: React.ReactNode
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body
         className={`${geist.variable} ${ibmPlexMono.variable} ${ebGaramond.variable} antialiased`}
       >
-        <Suspense>
-          <ConvexAuthNextjsServerProvider>
-            <NuqsAdapter>
-              <TooltipProvider>{children}</TooltipProvider>
-            </NuqsAdapter>
-          </ConvexAuthNextjsServerProvider>
-        </Suspense>
-        <Toaster />
+        <ThemeProvider
+          attribute="class"
+          storageKey="testimony-theme"
+          defaultTheme="system"
+          disableTransitionOnChange
+        >
+          <Suspense>
+            <ConvexAuthNextjsServerProvider>
+              <NuqsAdapter>
+                <TooltipProvider>{children}</TooltipProvider>
+              </NuqsAdapter>
+            </ConvexAuthNextjsServerProvider>
+          </Suspense>
+          <ThemeChrome />
+        </ThemeProvider>
       </body>
     </html>
-  );
+  )
 }

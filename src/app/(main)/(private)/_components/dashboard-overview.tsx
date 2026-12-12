@@ -1,15 +1,16 @@
 "use client"
 
 import { api } from "@convex/_generated/api"
+import type { Doc } from "@convex/_generated/dataModel"
 import { DEFAULT_PROMPT } from "@convex/lib/collect"
 import { usePaginatedQuery, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { format } from "date-fns"
 import { ArrowRightIcon } from "lucide-react"
 import type { Route } from "next"
 import Link from "next/link"
-import type { ReactNode } from "react"
+import { lazy, Suspense, type ReactNode } from "react"
 
+import type { Testimonial } from "@/app/(main)/(private)/testimonials/_components/testimonial-card"
 import { CollectionLink } from "@/components/collection-link"
 import { useProject } from "@/components/project-context"
 import { RatingStars } from "@/components/rating-stars"
@@ -25,6 +26,12 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  formatCappedCount,
+  formatNumber,
+  formatShortDate,
+  getInitials,
+} from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 import { PendingQueueCard } from "./pending-queue-card"
@@ -38,10 +45,6 @@ type ApprovedTestimonial = FunctionReturnType<
 interface RatingSummary {
   average: number
   count: number
-}
-
-function formatCount(value: number, cap: number) {
-  return value >= cap ? `${cap}+` : String(value)
 }
 
 function computeRating(approved: ApprovedTestimonial[]): RatingSummary | null {
@@ -59,7 +62,7 @@ function computeRating(approved: ApprovedTestimonial[]): RatingSummary | null {
   return { average: Math.round((sum / count) * 10) / 10, count }
 }
 
-function MetricCard({
+function MetricCard<T extends string>({
   href,
   label,
   indicator,
@@ -67,7 +70,7 @@ function MetricCard({
   detail,
   monoDetail = false,
 }: {
-  href: Route
+  href: Route<T>
   label: string
   indicator?: "primary" | "success" | "muted"
   value: ReactNode
@@ -77,7 +80,7 @@ function MetricCard({
   return (
     <Link
       href={href}
-      className="group flex flex-col justify-between gap-3 rounded-md border border-border/80 bg-card p-5 transition-colors hover:border-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group flex min-w-0 flex-col justify-between gap-3 rounded-md border border-border/80 bg-card p-5 transition-colors hover:border-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-label font-medium tracking-label text-muted-foreground uppercase">
@@ -96,11 +99,12 @@ function MetricCard({
         )}
       </div>
 
-      <div className="font-display text-headline-lg leading-none font-normal tracking-headline text-foreground tabular-nums">
+      <div className="font-display text-headline-lg leading-none font-normal tracking-headline [overflow-wrap:anywhere] text-foreground tabular-nums">
         {value}
       </div>
 
       <p
+        title={detail}
         className={cn(
           "truncate text-muted-foreground",
           monoDetail ? "font-mono text-label" : "text-xs"
@@ -119,18 +123,19 @@ function MetricsStrip({
   counts: Counts
   rating: RatingSummary | null
 }) {
-  const { project } = useProject()
+  const { project, basePath } = useProject()
+  const isApprovedCapped = counts.approved >= counts.cap
 
   return (
     <section
       aria-label="Project summary"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3"
     >
       <MetricCard
-        href="/testimonials?status=pending"
+        href={`${basePath}/testimonials?status=pending`}
         label="Pending review"
         indicator={counts.pending > 0 ? "primary" : undefined}
-        value={formatCount(counts.pending, counts.cap)}
+        value={formatCappedCount(counts.pending, counts.cap)}
         detail={
           counts.pending > 0
             ? "Waiting for your approval"
@@ -139,10 +144,10 @@ function MetricsStrip({
       />
 
       <MetricCard
-        href="/testimonials?status=approved"
+        href={`${basePath}/testimonials?status=approved`}
         label="Approved"
         indicator={counts.approved > 0 ? "success" : undefined}
-        value={formatCount(counts.approved, counts.cap)}
+        value={formatCappedCount(counts.approved, counts.cap)}
         detail={
           counts.approved > 0
             ? "Live on your widget and API"
@@ -151,7 +156,7 @@ function MetricsStrip({
       />
 
       <MetricCard
-        href="/testimonials?status=approved"
+        href={`${basePath}/testimonials?status=approved`}
         label="Avg. rating"
         value={
           rating === null ? (
@@ -159,19 +164,19 @@ function MetricsStrip({
           ) : (
             <>
               {rating.average.toFixed(1)}
-              <span className="ml-1 text-base text-muted-foreground">/5</span>
+              <span className="ms-1 text-base text-muted-foreground">/5</span>
             </>
           )
         }
         detail={
           rating === null
             ? "From approved ratings"
-            : `Across ${rating.count} rated ${rating.count === 1 ? "quote" : "quotes"}`
+            : `Across ${isApprovedCapped ? "latest " : ""}${formatNumber(rating.count)} rated ${rating.count === 1 ? "quote" : "quotes"}`
         }
       />
 
       <MetricCard
-        href="/collect"
+        href={`${basePath}/collect`}
         label="Collection"
         indicator={project.isCollecting ? "success" : "muted"}
         value={project.isCollecting ? "Active" : "Paused"}
@@ -183,7 +188,7 @@ function MetricsStrip({
 }
 
 function GetStartedCard() {
-  const { project } = useProject()
+  const { project, basePath } = useProject()
   const activePrompt = project.prompt ?? DEFAULT_PROMPT
 
   return (
@@ -213,14 +218,18 @@ function GetStartedCard() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:pl-7">
+          <div className="flex flex-col gap-2.5 sm:ps-7">
             <CollectionLink id="dashboard-first-run-link" />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span className="min-w-0 truncate">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span
+                dir="auto"
+                title={activePrompt}
+                className="min-w-0 flex-1 truncate"
+              >
                 Prompt: &ldquo;{activePrompt}&rdquo;
               </span>
               <Link
-                href="/collect"
+                href={`${basePath}/collect`}
                 className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
               >
                 Edit question
@@ -259,11 +268,14 @@ function GetStartedCard() {
               </p>
             </div>
             <Link
-              href="/display"
+              href={`${basePath}/display`}
               className="inline-flex items-center gap-1 text-compact font-medium text-primary underline-offset-4 hover:underline"
             >
               Configure widget
-              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon
+                className="size-3.5 rtl:rotate-180"
+                aria-hidden="true"
+              />
             </Link>
           </div>
         </li>
@@ -273,20 +285,22 @@ function GetStartedCard() {
 }
 
 function ApprovedQuotesCard({ approved }: { approved: ApprovedTestimonial[] }) {
+  const { basePath } = useProject()
   return (
     <Card variant="flush">
       <CardHeader variant="bordered">
         <CardTitle>Recently approved</CardTitle>
-        <CardDescription>
-          Live quotes currently served by your embed and public API.
-        </CardDescription>
+        <CardDescription>Latest approvals, newest first.</CardDescription>
         <CardAction>
           <Link
-            href="/testimonials?status=approved"
+            href={`${basePath}/testimonials?status=approved`}
             className="inline-flex items-center gap-1 text-compact font-medium text-primary underline-offset-4 hover:underline"
           >
             Manage all
-            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+            <ArrowRightIcon
+              className="size-3.5 rtl:rotate-180"
+              aria-hidden="true"
+            />
           </Link>
         </CardAction>
       </CardHeader>
@@ -296,47 +310,56 @@ function ApprovedQuotesCard({ approved }: { approved: ApprovedTestimonial[] }) {
           const role = [testimonial.customerTitle, testimonial.customerCompany]
             .filter((part) => part !== undefined && part !== "")
             .join(", ")
+          const attribution =
+            role !== ""
+              ? `${testimonial.customerName} · ${role}`
+              : testimonial.customerName
 
           return (
             <li
               key={testimonial._id}
               className="flex flex-col gap-2.5 px-6 py-4"
             >
-              <blockquote className="line-clamp-2 text-compact leading-relaxed text-pretty [overflow-wrap:anywhere] text-foreground">
+              <blockquote
+                dir="auto"
+                className="line-clamp-2 text-compact leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground"
+              >
                 {testimonial.text}
               </blockquote>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-2">
                   <Avatar className="size-6">
                     <AvatarImage
                       src={testimonial.avatarUrl ?? undefined}
                       alt=""
                     />
                     <AvatarFallback>
-                      {testimonial.customerName.charAt(0).toUpperCase()}
+                      {getInitials(testimonial.customerName, 1)}
                     </AvatarFallback>
                   </Avatar>
-                  <p className="truncate text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">
+                  <p
+                    title={attribution}
+                    className="min-w-0 truncate text-xs text-muted-foreground"
+                  >
+                    <span dir="auto" className="font-medium text-foreground">
                       {testimonial.customerName}
                     </span>
-                    {role !== "" && ` · ${role}`}
-                    {" · "}
-                    <time
-                      className="font-mono text-label tabular-nums"
-                      dateTime={new Date(
-                        testimonial._creationTime
-                      ).toISOString()}
-                    >
-                      {format(testimonial._creationTime, "MMM d")}
-                    </time>
+                    {role !== "" && <span dir="auto">{` · ${role}`}</span>}
                   </p>
                 </div>
 
-                {testimonial.rating !== undefined && (
-                  <RatingStars value={testimonial.rating} />
-                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  {testimonial.rating !== undefined && (
+                    <RatingStars value={testimonial.rating} />
+                  )}
+                  <time
+                    className="font-mono text-label text-muted-foreground tabular-nums"
+                    dateTime={new Date(testimonial._creationTime).toISOString()}
+                  >
+                    {formatShortDate(testimonial._creationTime)}
+                  </time>
+                </div>
               </div>
             </li>
           )
@@ -347,7 +370,7 @@ function ApprovedQuotesCard({ approved }: { approved: ApprovedTestimonial[] }) {
 }
 
 function ShareLinkCard() {
-  const { project } = useProject()
+  const { project, basePath } = useProject()
   const activePrompt = project.prompt ?? DEFAULT_PROMPT
 
   return (
@@ -368,12 +391,14 @@ function ShareLinkCard() {
       <CardContent variant="compact">
         <div className="flex flex-col gap-3">
           <CollectionLink id="dashboard-collection-link" />
-          <p className="rounded-sm border border-border bg-panel px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="rounded-sm border border-border bg-panel px-3 py-2 text-xs leading-relaxed [overflow-wrap:anywhere] text-muted-foreground">
             <span className="font-mono text-2xs font-medium tracking-label uppercase">
               Prompt
             </span>
             {" · "}
-            <span className="text-foreground">{activePrompt}</span>
+            <span dir="auto" className="text-foreground">
+              {activePrompt}
+            </span>
           </p>
         </div>
       </CardContent>
@@ -386,11 +411,14 @@ function ShareLinkCard() {
               : "Form is currently paused."}
           </span>
           <Link
-            href="/collect"
+            href={`${basePath}/collect`}
             className="inline-flex shrink-0 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
           >
             Edit form
-            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+            <ArrowRightIcon
+              className="size-3.5 rtl:rotate-180"
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </CardFooter>
@@ -401,9 +429,9 @@ function ShareLinkCard() {
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
         {[1, 2, 3, 4].map((key) => (
-          <Skeleton key={key} className="h-32 w-full" />
+          <Skeleton key={key} className="h-[8.25rem] w-full" />
         ))}
       </div>
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -414,30 +442,21 @@ function DashboardSkeleton() {
   )
 }
 
-/** First-page dashboard: summary metrics, inline review queue, link, and live widget snapshot. */
-export function DashboardOverview() {
-  const { project } = useProject()
-  const counts = useQuery(api.testimonials.counts, { projectId: project._id })
-  const approved = useQuery(api.testimonials.listApproved, {
-    projectId: project._id,
-    order: "newest",
-  })
-  const widget = useQuery(api.widgets.get, { projectId: project._id })
-  const { results: recentPending, status: pendingStatus } = usePaginatedQuery(
-    api.testimonials.list,
-    { projectId: project._id, status: "pending" },
-    { initialNumItems: 4 }
-  )
-
-  if (
-    counts === undefined ||
-    approved === undefined ||
-    widget === undefined ||
-    pendingStatus === "LoadingFirstPage"
-  ) {
-    return <DashboardSkeleton />
-  }
-
+export function DashboardContent({
+  counts,
+  approved,
+  widget,
+  recentPending,
+  snapshot = approved,
+  readOnly = false,
+}: {
+  readOnly?: boolean
+  snapshot?: ApprovedTestimonial[]
+  counts: Counts
+  approved: ApprovedTestimonial[]
+  widget: Doc<"widgets"> | null
+  recentPending: Testimonial[]
+}) {
   const total = counts.pending + counts.approved + counts.archived
   const rating = computeRating(approved)
   const recentApproved = approved.slice(0, 3)
@@ -453,7 +472,8 @@ export function DashboardOverview() {
           ) : (
             <>
               <PendingQueueCard
-                pending={recentPending}
+                readOnly={readOnly}
+                pending={recentPending.slice(0, 4)}
                 totalPending={counts.pending}
                 cap={counts.cap}
               />
@@ -468,7 +488,7 @@ export function DashboardOverview() {
           {total > 0 && <ShareLinkCard />}
           <WidgetSnapshotCard
             widget={widget}
-            approved={approved}
+            approved={snapshot}
             approvedCount={counts.approved}
             cap={counts.cap}
           />
@@ -476,4 +496,64 @@ export function DashboardOverview() {
       </div>
     </div>
   )
+}
+
+function LiveDashboardOverview() {
+  const { project } = useProject()
+  const counts = useQuery(api.testimonials.counts, { projectId: project._id })
+  const approved = useQuery(api.testimonials.listApproved, {
+    projectId: project._id,
+    order: "newest",
+  })
+  const widget = useQuery(api.widgets.get, { projectId: project._id })
+  const oldest = useQuery(
+    api.testimonials.listApproved,
+    widget?.order === "oldest"
+      ? { projectId: project._id, order: "oldest" }
+      : "skip"
+  )
+  const { results: recentPending, status: pendingStatus } = usePaginatedQuery(
+    api.testimonials.list,
+    { projectId: project._id, status: "pending" },
+    { initialNumItems: 4 }
+  )
+
+  if (
+    counts === undefined ||
+    approved === undefined ||
+    widget === undefined ||
+    (widget?.order === "oldest" && oldest === undefined) ||
+    pendingStatus === "LoadingFirstPage"
+  ) {
+    return <DashboardSkeleton />
+  }
+
+  return (
+    <DashboardContent
+      counts={counts}
+      approved={approved}
+      widget={widget}
+      recentPending={recentPending}
+      snapshot={oldest}
+    />
+  )
+}
+
+const DevDashboard =
+  process.env.NODE_ENV === "development"
+    ? lazy(() => import("./dashboard-dev-toggle"))
+    : null
+
+/** First-page dashboard with an optional fixture switcher in development. */
+export function DashboardOverview() {
+  if (DevDashboard) {
+    return (
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DevDashboard>
+          <LiveDashboardOverview />
+        </DevDashboard>
+      </Suspense>
+    )
+  }
+  return <LiveDashboardOverview />
 }

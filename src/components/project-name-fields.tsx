@@ -12,46 +12,67 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import type { SlugStatus } from "@/hooks/use-slug-availability"
 
-/** Project name input plus the read-only slug derived from it. */
+type NameFieldProps = {
+  control: Control<{ name: string }>
+  idPrefix: string
+}
+
+export function ProjectNameField({
+  control,
+  idPrefix,
+  checking,
+}: NameFieldProps & { checking?: boolean }) {
+  return (
+    <Controller
+      control={control}
+      name="name"
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor={`${idPrefix}-name`}>Project name</FieldLabel>
+          <InputGroup>
+            <InputGroupInput
+              {...field}
+              autoComplete="off"
+              id={`${idPrefix}-name`}
+              placeholder="My Awesome Project"
+              required
+              aria-describedby={`${idPrefix}-name-error`}
+              aria-invalid={fieldState.invalid}
+            />
+            {checking && (
+              <InputGroupAddon align="inline-end">
+                <Spinner />
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+          <div className="field-message" id={`${idPrefix}-name-error`}>
+            <FieldError errors={[fieldState.error]} />
+          </div>
+        </Field>
+      )}
+    />
+  )
+}
+
+/** New projects derive their collection slug from the name. */
 export function ProjectNameFields({
   control,
   idPrefix,
   slug,
   status,
-}: {
-  control: Control<{ name: string }>
-  idPrefix: string
+}: NameFieldProps & {
   slug: string
   status: SlugStatus
 }) {
+  const invalidSlug = status === "invalid" || status === "taken"
   return (
     <>
-      <Controller
+      <ProjectNameField
         control={control}
-        name="name"
-        render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={`${idPrefix}-name`}>Project name</FieldLabel>
-            <InputGroup>
-              <InputGroupInput
-                {...field}
-                autoComplete="off"
-                id={`${idPrefix}-name`}
-                placeholder="My Awesome Project"
-                required
-                aria-invalid={fieldState.invalid}
-              />
-              {status === "checking" && (
-                <InputGroupAddon align="inline-end">
-                  <Spinner />
-                </InputGroupAddon>
-              )}
-            </InputGroup>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          </Field>
-        )}
+        idPrefix={idPrefix}
+        checking={status === "checking"}
       />
-      <Field data-invalid={status === "taken"}>
+      <Field data-invalid={invalidSlug}>
         <FieldLabel htmlFor={`${idPrefix}-slug`}>Project URL</FieldLabel>
         <Input
           disabled
@@ -60,11 +81,17 @@ export function ProjectNameFields({
           placeholder="my-awesome-project"
           tone="muted"
           mono
-          aria-invalid={status === "taken"}
+          aria-describedby={`${idPrefix}-slug-error`}
+          aria-invalid={invalidSlug}
         />
-        {status === "taken" && (
-          <FieldError>This project URL is already taken</FieldError>
-        )}
+        <div className="field-message" id={`${idPrefix}-slug-error`}>
+          {status === "invalid" && (
+            <FieldError>Use 3 or more letters (a–z) or digits.</FieldError>
+          )}
+          {status === "taken" && (
+            <FieldError>This project URL is already taken</FieldError>
+          )}
+        </div>
       </Field>
     </>
   )

@@ -1,21 +1,24 @@
-import type { api } from "@convex/_generated/api";
-import type { FunctionReturnType } from "convex/server";
-import { createContext, useContext } from "react";
+import type { api } from "@convex/_generated/api"
+import type { FunctionReturnType } from "convex/server"
+import { createContext, useContext } from "react"
 
-export type ProjectSummary = NonNullable<FunctionReturnType<typeof api.projects.current>>;
+export type ProjectSummary = NonNullable<
+  FunctionReturnType<typeof api.projects.current>
+>
 
 type ProjectContextValue = {
-  project: ProjectSummary;
-  projects: ProjectSummary[];
-};
+  project: ProjectSummary
+  projects: ProjectSummary[]
+  basePath: `/projects/${string}`
+}
 
-export const ProjectContext = createContext<ProjectContextValue | null>(null);
+export const ProjectContext = createContext<ProjectContextValue | null>(null)
 
 /** The project the dashboard works on. Use inside the private layout only. */
 export function useProject() {
-  const value = useContext(ProjectContext);
+  const value = useContext(ProjectContext)
   if (value === null) {
-    throw new Error("useProject must be used inside <ProjectProvider>");
+    throw new Error("useProject must be used inside <ProjectProvider>")
   }
-  return value;
+  return value
 }

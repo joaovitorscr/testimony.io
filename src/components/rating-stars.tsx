@@ -1,6 +1,6 @@
-import { StarIcon } from "lucide-react";
+import { StarIcon } from "lucide-react"
 
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils"
 
 export function RatingStars({ value }: { value: number }) {
   return (
@@ -12,13 +12,18 @@ export function RatingStars({ value }: { value: number }) {
           aria-hidden="true"
           className={cn(
             "size-3.5",
-            star <= value ? "fill-warning text-warning" : "fill-muted text-border",
+            star <= value
+              ? "fill-warning text-warning"
+              : "fill-muted text-border"
           )}
         />
       ))}
-      <span aria-hidden="true" className="ml-1.5 text-xs text-muted-foreground tabular-nums">
+      <span
+        aria-hidden="true"
+        className="ms-1.5 text-xs text-muted-foreground tabular-nums"
+      >
         {value}/5
       </span>
     </div>
-  );
+  )
 }

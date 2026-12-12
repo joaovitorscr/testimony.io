@@ -65,21 +65,48 @@ carry cookies and the CDN can cache them.
 
 ## Dashboard
 
-Four pages, starting with an overview and following the order a project uses them:
+Each project has a private workspace at `/projects/<slug>`. The URL selects
+the project from the user's memberships. Unknown and inaccessible slugs show
+the same unavailable screen. Opening another project in a second tab leaves
+the first tab on its own project. Renaming keeps both the private workspace
+URL and the public collection link stable.
 
-| Page         | Route           | What it does                                                                       |
-| ------------ | --------------- | ---------------------------------------------------------------------------------- |
-| Dashboard    | `/`             | First-page overview: status metrics, inline pending review, link, widget snapshot. |
-| Testimonials | `/testimonials` | Review queue: Pending, Approved, Archived tabs. First run shows the link.          |
-| Collect      | `/collect`      | The collection link, the "accept new testimonials" switch, the question.           |
-| Display      | `/display`      | Widget settings, live preview, the embed snippet, and the API example.             |
+| Page         | Route                                   | What it does                                                               |
+| ------------ | --------------------------------------- | -------------------------------------------------------------------------- |
+| Dashboard    | `/projects/<slug>`                      | Project metrics, inline pending review, collection link and widget preview. |
+| Testimonials | `/projects/<slug>/testimonials`         | Review pending, approved and archived submissions.                          |
+| Collect      | `/projects/<slug>/collect`              | Share the form, pause submissions or change the question.                   |
+| Display      | `/projects/<slug>/display`              | Configure the widget, preview it and copy the embed or API example.         |
+| Settings     | `/projects/<slug>/settings`             | View project details. Owners can rename the project without changing its URLs. |
+| Account      | `/projects/<slug>/account`              | Edit the user's profile across projects while keeping the workspace open.    |
 
-`/` renders the Dashboard directly. Signed-in users with no project yet are
-redirected to `/onboarding`, a dedicated full-page screen for creating their
-first project. Project rename lives in the sidebar's Settings dialog. Widget
+The project switcher links directly to each dashboard. Switching also saves
+the default project for future visits to `/` and old bookmarks such as
+`/testimonials?status=approved`. These redirects preserve the query and
+fragment. Sign-in carries a requested workspace path and query through
+`/sign-in?next=…`. The public form remains at `/c/<slug>`.
+
+The main layout follows the device color scheme by default. The header menu
+stores the user's Light, Dark or System choice in browser storage under
+`testimony-theme`. It applies across projects, sign-in, onboarding and public
+forms in that browser. Embedded widgets use their own theme. Auto widgets
+and their previews follow the viewing device.
+
+Signed-in users with no project at `/` go to `/onboarding`. Creating a project
+opens its own dashboard. Widget
 settings are `layout` (grid or list), `order` (newest or oldest), `theme`
 (light, dark, auto), `accentColor`, `showRating`, and `showAvatar`; they save
 automatically and the preview shows them before they save.
+
+The dashboard shows the newest four pending submissions and the newest three
+approvals. The average covers rated testimonials among the newest 100 approvals.
+The widget snapshot follows the configured sort order, including when the oldest
+approvals are outside that window. Desktop sidebar state persists in the
+`sidebar_state` cookie and is read by the private layout.
+
+In development, the dashboard dataset switcher selects read-only examples with
+`?data=demo`, `worst`, `empty`, `one` or `caught-up`. Live removes the parameter.
+The examples only replace the overview. Navigation stays in the project named in the URL.
 
 ## Flows
 
@@ -109,7 +136,10 @@ Known trade-offs, accepted for now:
 ### Reviewing
 
 The Testimonials page has a tab per status with counts. Pending comes first.
-Every move shows a toast with Undo.
+Every move shows a toast with Undo. Search matches quote, name, title and
+company within the selected tab. The queue reads 12 records at a time and
+continues paging when the filtered results fit on screen. It only reports no
+matches after exhausting the tab.
 
 ### Embedding the widget
 
@@ -216,7 +246,8 @@ convex/                 Backend functions, schema, auth setup
   *.test.ts             Function tests (see tooling.md)
 src/
   app/(main)/           App root layout
-    (private)/          Dashboard, behind sign-in
+    (private)/          Legacy bookmarks and signed-in workspace components
+      projects/[slug]/  Private project dashboard and its sections
     (public)/           Sign-in and the collection page
     onboarding/         Dedicated first-project screen, behind sign-in
   app/(embed)/          Root layout and page of the embeddable widget
@@ -234,10 +265,10 @@ Rules worth knowing:
 - Logic that both Convex and the client need (slugs, form limits) lives in pure
   modules under `convex/lib/` with no server imports, so the client can import
   it without pulling in backend code.
-- `src/env.ts` is the only place that reads `process.env`.
+- Read runtime configuration through `src/env.ts`. The dashboard uses the
+  compile-time `process.env.NODE_ENV` flag at its lazy import so Next.js
+  can omit development fixtures from the production bundle.
 - `src/components/ui/` is managed by `shadcn add`; do not edit it by hand.
 - `DESIGN.md` is the visual spec. Its tokens live in `src/styles/globals.css`
-  (shadcn variables plus `fg-2`, `fg-faint`, the footage colours and the
-  `type-*` utilities). Colour appears only inside `MediaFrame`
-  (`src/components/media-frame.tsx`); the rest of the UI stays greyscale.
-  Dashboard pages open with `PageHeading`.
+  alongside the Cursory typography and product preview styles. Dashboard
+  pages open with `PageHeading`.

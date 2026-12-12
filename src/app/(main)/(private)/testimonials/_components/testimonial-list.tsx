@@ -62,6 +62,7 @@ function EmptyWell({ children }: { children: ReactNode }) {
 
 /** First-run state: nothing collected yet, so the next step is sharing the link. */
 function GetStarted() {
+  const { basePath } = useProject()
   return (
     <EmptyWell>
       <div className="flex max-w-xl flex-col gap-1.5">
@@ -72,7 +73,7 @@ function GetStarted() {
           Send this link to a happy customer, or put it in an email or your app.
           Their words land here for you to approve, then show up wherever you{" "}
           <Link
-            href="/display"
+            href={`${basePath}/display`}
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
             embed the widget
@@ -94,6 +95,7 @@ function EmptyQueue({
   status: Status
   searching: boolean
 }) {
+  const { basePath } = useProject()
   return (
     <EmptyWell>
       <div className="flex max-w-md flex-col gap-1.5">
@@ -102,14 +104,14 @@ function EmptyQueue({
         </h2>
         <p className="text-compact leading-relaxed text-muted-foreground">
           {searching
-            ? "Nothing loaded here matches your search. Try another word or clear it."
+            ? "No testimonials in this tab match your search. Try another word or clear it."
             : EMPTY[status].description}
         </p>
       </div>
       {status === "approved" && !searching && (
         <Link
           className={buttonVariants({ size: "sm", variant: "outline" })}
-          href="/display"
+          href={`${basePath}/display`}
         >
           Set up the widget
         </Link>
@@ -172,7 +174,7 @@ function Queue({ status, search }: { status: Status; search: string }) {
     matches(testimonial, search)
   )
 
-  if (visible.length === 0) {
+  if (visible.length === 0 && loading === "Exhausted") {
     return <EmptyQueue status={status} searching={results.length > 0} />
   }
 
@@ -188,7 +190,7 @@ function Queue({ status, search }: { status: Status; search: string }) {
         ))}
       </div>
       <div ref={ref} className="flex min-h-8 justify-center">
-        {loading === "LoadingMore" && (
+        {(loading === "LoadingMore" || visible.length === 0) && (
           <span className="text-muted-foreground">
             <Spinner />
           </span>
@@ -209,7 +211,7 @@ export function TestimonialList() {
   const [search, setSearch] = useState("")
 
   if (counts === undefined) {
-    return <Skeleton className="h-9 w-72" />
+    return <Skeleton className="h-9 w-full max-w-72" />
   }
 
   if (counts.pending + counts.approved + counts.archived === 0) {
@@ -229,10 +231,14 @@ export function TestimonialList() {
         }
       }}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <TabsList>
+      <div className="@container flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <TabsList className="w-full justify-between @sm:w-fit">
           {STATUSES.map((value) => (
-            <TabsTrigger key={value} value={value}>
+            <TabsTrigger
+              className="flex-col @sm:flex-row"
+              key={value}
+              value={value}
+            >
               {LABELS[value]}
               <span className="text-xs text-muted-foreground tabular-nums">
                 {label(counts[value])}
@@ -240,13 +246,14 @@ export function TestimonialList() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <InputGroup className="h-8.5 sm:max-w-64">
+        <InputGroup className="h-8.5 lg:max-w-64">
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
             type="search"
-            aria-label="Search loaded testimonials"
+            enterKeyHint="search"
+            aria-label="Search testimonials"
             placeholder="Search testimonials"
             compact
             value={search}

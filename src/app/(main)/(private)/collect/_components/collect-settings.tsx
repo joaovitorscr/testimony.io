@@ -3,7 +3,7 @@
 import { api } from "@convex/_generated/api"
 import { COLLECT_LIMITS, DEFAULT_PROMPT } from "@convex/lib/collect"
 import { useMutation } from "convex/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { useDebouncedCallback } from "use-debounce"
 
@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { formatCharacterCount } from "@/lib/format"
 
 /** The collection link, whether it accepts testimonials, and the question it asks. */
 export function CollectSettings() {
@@ -52,6 +53,13 @@ function CollectForm() {
     void save({ prompt: value })
   }, 600)
 
+  useEffect(
+    () => () => {
+      savePrompt.flush()
+    },
+    [savePrompt]
+  )
+
   return (
     <div className="flex flex-col gap-5">
       <Card>
@@ -71,7 +79,7 @@ function CollectForm() {
         <CardContent>
           <Field orientation="horizontal" density="wide">
             <FieldContent>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <FieldLabel htmlFor="is-collecting" size="lead">
                   Accept new testimonials
                 </FieldLabel>
@@ -102,14 +110,14 @@ function CollectForm() {
           <CardTitle>
             <label htmlFor="collect-prompt">Question</label>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="[overflow-wrap:anywhere]">
             The headline of your collection page. A specific question gets
             better answers, like &ldquo;What changed after you started using{" "}
             {project.name}?&rdquo;
           </CardDescription>
           <CardAction>
-            <span className="font-mono text-xs text-muted-foreground tabular-nums">
-              {prompt.length}/{COLLECT_LIMITS.prompt.max}
+            <span className="font-mono text-xs whitespace-pre text-muted-foreground tabular-nums">
+              {formatCharacterCount(prompt.length, COLLECT_LIMITS.prompt.max)}
             </span>
           </CardAction>
         </CardHeader>

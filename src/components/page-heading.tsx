@@ -15,8 +15,11 @@ export function PageHeading({
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-      <div className="flex max-w-2xl flex-col gap-1.5">
-        <h1 className="font-display text-title leading-title font-normal tracking-headline text-foreground sm:text-headline-lg">
+      <div className="flex max-w-2xl min-w-0 flex-col gap-1.5">
+        <h1
+          dir="auto"
+          className="font-display text-title leading-title font-normal tracking-headline [overflow-wrap:anywhere] text-foreground sm:text-headline-lg"
+        >
           {title}
         </h1>
         {description !== undefined && (

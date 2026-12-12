@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { formatCharacterCount, getInitials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 import { AvatarPicker } from "./avatar-picker"
@@ -34,7 +35,7 @@ const testimonialSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(text.min, `A little more, please (at least ${text.min} characters)`)
+    .min(text.min, `Use at least ${text.min} characters.`)
     .max(text.max, `Please keep it under ${text.max} characters`),
   rating: z.number().int().min(0).max(5),
   customerName: z.string().trim().min(1, "Your name is required").max(name.max),
@@ -63,7 +64,7 @@ function ThankYou({
     .join(", ")
 
   return (
-    <output className="flex flex-col gap-6 rounded-md border border-border/80 bg-card p-6 sm:p-8">
+    <output className="flex flex-col gap-6 rounded-md border border-border/80 bg-card p-6 [overflow-wrap:anywhere] sm:p-8">
       <div className="flex items-center justify-between gap-4">
         <div
           className="flex size-10 items-center justify-center rounded-md border border-success-border bg-success-surface text-success"
@@ -100,14 +101,17 @@ function ThankYou({
             ))}
           </div>
         )}
-        <blockquote className="line-clamp-5 font-serif text-xl leading-snug text-pretty">
+        <blockquote
+          dir="auto"
+          className="line-clamp-5 font-serif text-xl leading-snug text-pretty"
+        >
           &ldquo;{values.text}&rdquo;
         </blockquote>
         <figcaption className="flex items-center gap-2.5">
           <Avatar bordered className="size-7">
-            <AvatarImage src={avatar} alt="" />
+            <AvatarImage src={avatar || undefined} alt="" />
             <AvatarFallback variant="muted">
-              {values.customerName.charAt(0).toUpperCase()}
+              {getInitials(values.customerName, 1)}
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col">
@@ -137,13 +141,13 @@ function TextField({ control }: { control: Control }) {
             <FieldLabel htmlFor="text">Your testimonial</FieldLabel>
             <span
               className={cn(
-                "font-mono text-xs tabular-nums",
+                "font-mono text-xs whitespace-pre tabular-nums",
                 field.value.length >= text.max
                   ? "text-warning"
                   : "text-muted-foreground"
               )}
             >
-              {field.value.length}/{text.max}
+              {formatCharacterCount(field.value.length, text.max)}
             </span>
           </div>
           <Textarea
@@ -151,11 +155,14 @@ function TextField({ control }: { control: Control }) {
             id="text"
             rows={5}
             maxLength={text.max}
+            aria-describedby={`${field.name}-error`}
             aria-invalid={fieldState.invalid}
             placeholder="What did it help you do? What would you tell a friend?"
             className="min-h-32"
           />
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          <div className="field-message" id={`${field.name}-error`}>
+            <FieldError errors={[fieldState.error]} />
+          </div>
         </Field>
       )}
     />
@@ -183,11 +190,22 @@ function DetailField({
           <Input
             {...field}
             id={fieldName}
+            autoComplete={
+              {
+                customerName: "name",
+                customerCompany: "organization",
+                customerTitle: "organization-title",
+              }[fieldName]
+            }
+            enterKeyHint={fieldName === "customerCompany" ? "done" : "next"}
             maxLength={fieldName === "customerName" ? name.max : detail.max}
+            aria-describedby={`${field.name}-error`}
             aria-invalid={fieldState.invalid}
             placeholder={placeholder}
           />
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          <div className="field-message" id={`${field.name}-error`}>
+            <FieldError errors={[fieldState.error]} />
+          </div>
         </Field>
       )}
     />
@@ -263,12 +281,15 @@ export function TestimonialForm({
   }
 
   return (
-    <div className="overflow-hidden rounded-md border border-border/80 bg-card">
+    <div className="overflow-hidden rounded-md border border-border/80 bg-card [overflow-wrap:anywhere]">
       <header className="flex flex-col gap-1.5 border-b border-border px-6 py-6 sm:px-8">
         <p className="font-mono text-label font-medium tracking-label text-muted-foreground uppercase">
           {projectName}
         </p>
-        <h1 className="font-display text-title leading-title font-normal tracking-headline text-balance">
+        <h1
+          dir="auto"
+          className="font-display text-title leading-title font-normal tracking-headline text-balance"
+        >
           {prompt}
         </h1>
         <p className="text-sm/relaxed text-muted-foreground">
@@ -343,7 +364,19 @@ export function TestimonialForm({
             on their website.
           </p>
           <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Sending..." : "Send testimonial"}
+            <span className="grid">
+              <span
+                className={cn(
+                  "col-start-1 row-start-1",
+                  form.formState.isSubmitting && "invisible"
+                )}
+              >
+                Send testimonial
+              </span>
+              {form.formState.isSubmitting && (
+                <span className="col-start-1 row-start-1">Sending...</span>
+              )}
+            </span>
           </Button>
         </div>
       </form>

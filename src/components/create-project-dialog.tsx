@@ -1,5 +1,7 @@
 "use client"
 
+import { useRouter } from "next/navigation"
+
 import { ProjectNameFields } from "@/components/project-name-fields"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,9 +22,11 @@ export function CreateProjectDialog({
 }: {
   onOpenChange: (open: boolean) => void
 }) {
+  const router = useRouter()
   const { form, slug, status, onSubmit, canSubmit } = useCreateProjectForm(
-    () => {
+    (createdSlug) => {
       onOpenChange(false)
+      router.push(`/projects/${createdSlug}`)
     }
   )
 
@@ -32,8 +36,8 @@ export function CreateProjectDialog({
         <DialogHeader flush>
           <DialogTitle>New project</DialogTitle>
           <DialogDescription>
-            The project URL becomes your collection link. You can rename the
-            project later; the link stays the same.
+            Choose a name for your collection link. You can rename the project
+            later, but the link stays the same.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -58,7 +62,7 @@ export function CreateProjectDialog({
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={!canSubmit}>
+            <Button className="min-w-32" type="submit" disabled={!canSubmit}>
               {form.formState.isSubmitting ? "Creating..." : "Create project"}
             </Button>
           </DialogFooter>

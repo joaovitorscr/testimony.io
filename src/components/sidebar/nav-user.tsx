@@ -5,7 +5,9 @@ import { api } from "@convex/_generated/api"
 import { useQuery } from "convex/react"
 import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
+import { toast } from "sonner"
 
+import { useProject } from "@/components/project-context"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -28,21 +30,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-
-function userInitial(name: string | null, email: string | null) {
-  const trimmedName = name?.trim() ?? ""
-  if (trimmedName.length > 0) {
-    return trimmedName.charAt(0).toUpperCase()
-  }
-  const trimmedEmail = email?.trim() ?? ""
-  if (trimmedEmail.length > 0) {
-    return trimmedEmail.charAt(0).toUpperCase()
-  }
-  return "U"
-}
+import { getInitials } from "@/lib/format"
 
 export function NavUser() {
-  const { isMobile, state } = useSidebar()
+  const { isMobile, state, setOpenMobile } = useSidebar()
+  const { basePath } = useProject()
   const pathname = usePathname()
   const router = useRouter()
   const { signOut } = useAuthActions()
@@ -56,23 +48,28 @@ export function NavUser() {
     return null
   }
 
-  const initial = userInitial(user.name, user.email)
+  const initial = getInitials(user.name ?? user.email ?? "U", 1)
   const displayName = user.name ?? user.email ?? "Account"
-  const isAccountPage = pathname.startsWith("/account")
+  const isAccountPage = pathname === `${basePath}/account`
 
   const handleSignOut = async () => {
-    await signOut()
-    router.push("/sign-in")
+    try {
+      await signOut()
+      router.push("/sign-in")
+    } catch {
+      toast.error("Couldn't log out. Try again.")
+    }
   }
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <Tooltip>
+          <Tooltip delayDuration={350}>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
+                  aria-label={`Account menu, ${displayName}`}
                   variant="user"
                   size="lg"
                   isActive={isAccountPage}
@@ -84,7 +81,7 @@ export function NavUser() {
                     />
                     <AvatarFallback variant="sidebar">{initial}</AvatarFallback>
                   </Avatar>
-                  <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                  <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                     <span className="truncate text-compact font-medium text-foreground">
                       {displayName}
                     </span>
@@ -100,6 +97,7 @@ export function NavUser() {
             </TooltipTrigger>
             <TooltipContent
               side="right"
+              sideOffset={6}
               align="center"
               hidden={state !== "collapsed" || isMobile}
             >
@@ -121,7 +119,7 @@ export function NavUser() {
                   />
                   <AvatarFallback variant="panel">{initial}</AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left leading-tight">
+                <div className="grid min-w-0 flex-1 text-left leading-tight">
                   <span className="truncate text-compact font-medium text-foreground">
                     {displayName}
                   </span>
@@ -137,7 +135,8 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuItem
                 onClick={() => {
-                  router.push("/account")
+                  setOpenMobile(false)
+                  router.push(`${basePath}/account`)
                 }}
               >
                 <BadgeCheck />

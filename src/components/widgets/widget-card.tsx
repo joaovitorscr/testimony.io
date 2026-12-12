@@ -1,7 +1,7 @@
-import type { WidgetSettings, WidgetTestimonial } from "./types";
-import { WidgetAvatar } from "./widget-avatar";
+import type { WidgetSettings, WidgetTestimonial } from "./types"
+import { WidgetAvatar } from "./widget-avatar"
 
-const STARS = [1, 2, 3, 4, 5];
+const STARS = [1, 2, 3, 4, 5]
 
 const visuallyHidden = {
   position: "absolute",
@@ -10,10 +10,10 @@ const visuallyHidden = {
   overflow: "hidden",
   clip: "rect(0 0 0 0)",
   whiteSpace: "nowrap",
-} as const;
+} as const
 
 function StarIcon({ filled }: { filled: boolean }) {
-  const color = filled ? "var(--tm-accent)" : "var(--tm-border)";
+  const color = filled ? "var(--tm-accent)" : "var(--tm-border)"
   return (
     <svg
       width="14"
@@ -27,7 +27,7 @@ function StarIcon({ filled }: { filled: boolean }) {
     >
       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
     </svg>
-  );
+  )
 }
 
 /** One testimonial, styled inline from the widget's CSS variables. */
@@ -35,13 +35,13 @@ export function WidgetCard({
   testimonial,
   settings,
 }: {
-  testimonial: WidgetTestimonial;
-  settings: WidgetSettings;
+  testimonial: WidgetTestimonial
+  settings: WidgetSettings
 }) {
-  const { rating } = testimonial;
+  const { rating } = testimonial
   const subtitle = [testimonial.customerTitle, testimonial.customerCompany]
     .filter((part) => part !== undefined && part !== "")
-    .join(", ");
+    .join(", ")
 
   return (
     <figure
@@ -69,6 +69,7 @@ export function WidgetCard({
       )}
 
       <blockquote
+        dir="auto"
         style={{
           margin: 0,
           fontSize: "14px",
@@ -83,7 +84,7 @@ export function WidgetCard({
       <figcaption
         style={{
           display: "flex",
-          alignItems: "center",
+          alignItems: "flex-start",
           gap: "10px",
           marginTop: "auto",
           paddingTop: "14px",
@@ -91,16 +92,26 @@ export function WidgetCard({
         }}
       >
         {settings.showAvatar && (
-          <WidgetAvatar name={testimonial.customerName} url={testimonial.avatarUrl} />
+          <WidgetAvatar
+            name={testimonial.customerName}
+            url={testimonial.avatarUrl}
+          />
         )}
         <div style={{ minWidth: 0 }}>
           <div
-            style={{ fontWeight: 600, fontSize: "13px", lineHeight: 1.4, overflowWrap: "anywhere" }}
+            dir="auto"
+            style={{
+              fontWeight: 600,
+              fontSize: "13px",
+              lineHeight: 1.4,
+              overflowWrap: "anywhere",
+            }}
           >
             {testimonial.customerName}
           </div>
           {subtitle !== "" && (
             <div
+              dir="auto"
               style={{
                 fontSize: "12px",
                 lineHeight: 1.4,
@@ -114,5 +125,5 @@ export function WidgetCard({
         </div>
       </figcaption>
     </figure>
-  );
+  )
 }

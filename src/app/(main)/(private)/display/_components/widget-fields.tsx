@@ -97,7 +97,7 @@ export function ThemePresets({
         </p>
       </div>
       <div className="overflow-hidden rounded-md border border-border bg-panel">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_4.5rem] items-center gap-4 border-b border-border bg-card/70 px-3 py-2 font-mono text-label font-medium tracking-label text-muted-foreground uppercase">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-1 border-b border-border bg-card/70 px-3 py-2 font-mono text-label font-medium tracking-label text-muted-foreground uppercase sm:gap-4">
           <span>Name</span>
           <span>Colors</span>
           <span className="sr-only">Status</span>
@@ -116,7 +116,7 @@ export function ThemePresets({
                   type="button"
                   aria-pressed={active}
                   className={cn(
-                    "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto_4.5rem] items-center gap-4 px-3 py-2.5 text-left text-compact transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                    "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-1 px-3 py-2.5 text-left text-compact transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset sm:gap-4",
                     active && "bg-muted/30"
                   )}
                   onClick={() => {
@@ -130,7 +130,7 @@ export function ThemePresets({
                     {preset.swatches.map((color) => (
                       <span
                         key={color}
-                        className="size-4 rounded swatch ring-1 ring-border ring-inset"
+                        className="size-3 rounded swatch ring-1 ring-border ring-inset sm:size-4"
                         style={{ "--swatch": color } as CSSProperties}
                       />
                     ))}
@@ -166,6 +166,9 @@ function HexInput({
     <InputGroupInput
       id={id}
       value={shown}
+      autoCapitalize="none"
+      autoCorrect="off"
+      enterKeyHint="done"
       spellCheck={false}
       autoComplete="off"
       aria-invalid={invalid}
@@ -268,7 +271,11 @@ export function ChoiceField<Values extends FieldValues>({
           <RadioGroup
             name={field.name}
             value={field.value}
-            className={columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}
+            className={
+              columns === 3
+                ? "grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))]"
+                : "grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]"
+            }
             onValueChange={(value) => {
               field.onChange(value)
             }}
@@ -279,7 +286,7 @@ export function ChoiceField<Values extends FieldValues>({
                 htmlFor={`widget-${name}-${option.id}`}
               >
                 <Field orientation="horizontal" variant="choice">
-                  <FieldContent>
+                  <FieldContent className="min-w-0 [overflow-wrap:anywhere]">
                     <option.icon className="size-4 text-muted-foreground" />
                     <FieldTitle>{option.title}</FieldTitle>
                     <FieldDescription size="xs">

@@ -3,13 +3,14 @@
 import { useAuthActions } from "@convex-dev/auth/react"
 import { api } from "@convex/_generated/api"
 import { useConvexAuth, useQuery } from "convex/react"
-import { ArrowRightIcon, Loader2Icon, LogOutIcon } from "lucide-react"
+import { ArrowRightIcon, LogOutIcon } from "lucide-react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { ProjectNameFields } from "@/components/project-name-fields"
 import { RatingStars } from "@/components/rating-stars"
+import { ThemeMenu } from "@/components/theme"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
@@ -54,20 +55,20 @@ function OnboardingHeader() {
       <Image
         src="/branding_black.svg"
         alt="Testimony.io"
-        width={148}
-        height={24}
+        width={921}
+        height={157}
         priority
         className="h-5 w-auto dark:hidden"
       />
       <Image
         src="/branding_white.svg"
         alt="Testimony.io"
-        width={148}
-        height={24}
+        width={921}
+        height={157}
         priority
         className="hidden h-5 w-auto dark:block"
       />
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-3">
         {user?.email !== undefined && user.email !== null && (
           <span className="hidden truncate font-mono text-label text-muted-foreground sm:inline">
             {user.email}
@@ -89,6 +90,7 @@ function OnboardingHeader() {
           )}
           Sign out
         </Button>
+        <ThemeMenu />
       </div>
     </header>
   )
@@ -108,7 +110,7 @@ function OnboardingPreview({
   return (
     <section
       aria-label="Collection link preview"
-      className="flex items-center justify-center rounded-md cursory-wash p-5 sm:p-12"
+      className="flex min-w-0 items-center justify-center rounded-md cursory-wash p-4 [overflow-wrap:anywhere] sm:p-12"
     >
       <div className="w-full max-w-[640px] overflow-hidden rounded-window bg-chrome shadow-window">
         <div className="flex h-[34px] items-center gap-3 border-b border-border px-3">
@@ -128,7 +130,10 @@ function OnboardingPreview({
               Collection page
             </p>
             <p className="font-display text-headline-md leading-quote font-normal tracking-snug text-balance text-foreground">
-              Share your experience with {displayName}
+              Share your experience with{" "}
+              <span className="block" dir="auto">
+                {displayName}
+              </span>
             </p>
           </div>
 
@@ -170,20 +175,20 @@ export function OnboardingScreen() {
   const { isAuthenticated } = useConvexAuth()
   const project = useQuery(api.projects.current)
   const { form, name, slug, status, onSubmit, canSubmit } =
-    useCreateProjectForm(() => {
-      router.replace("/")
+    useCreateProjectForm((createdSlug) => {
+      router.replace(`/projects/${createdSlug}`)
     })
 
   useEffect(() => {
     if (isAuthenticated && project !== undefined && project !== null) {
-      router.replace("/")
+      router.replace(`/projects/${project.slug}`)
     }
   }, [isAuthenticated, project, router])
 
   if (project === undefined || project !== null) {
     return (
       <main className="flex min-h-svh flex-1 items-center justify-center bg-background">
-        <Loader2Icon className="size-8 animate-spin text-muted-foreground" />
+        <Spinner className="size-8" />
       </main>
     )
   }
@@ -192,7 +197,7 @@ export function OnboardingScreen() {
     <main className="flex min-h-svh w-full flex-col bg-background">
       <OnboardingHeader />
 
-      <div className="mx-auto grid w-full max-w-[1300px] flex-1 items-center gap-10 px-4 pb-10 sm:px-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-16">
+      <div className="mx-auto grid w-full max-w-[1300px] flex-1 grid-cols-1 items-center gap-10 px-4 pb-10 sm:px-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-16">
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-3">
             <p className="font-mono text-label font-medium tracking-label text-muted-foreground uppercase">
@@ -227,7 +232,7 @@ export function OnboardingScreen() {
               type="submit"
               size="lg"
               disabled={!canSubmit}
-              className="w-full sm:w-fit"
+              className="w-full sm:w-fit sm:min-w-46"
             >
               {form.formState.isSubmitting ? (
                 <>

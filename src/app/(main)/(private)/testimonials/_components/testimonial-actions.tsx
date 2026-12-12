@@ -61,7 +61,7 @@ function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete this testimonial?</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="[overflow-wrap:anywhere]">
               {testimonial.customerName}&apos;s testimonial and photo are
               deleted for good.
             </DialogDescription>
@@ -93,9 +93,14 @@ function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
 /** The review buttons for a testimonial, depending on where it is now. */
 export function TestimonialActions({
   testimonial,
+  compact = false,
+  readOnly = false,
 }: {
   testimonial: Testimonial
+  compact?: boolean
+  readOnly?: boolean
 }) {
+  const [moving, setMoving] = useState(false)
   const setStatus = useMutation(api.testimonials.setStatus)
 
   const update = async (status: Status) => {
@@ -110,16 +115,23 @@ export function TestimonialActions({
 
   const move = async (status: Status) => {
     const previous = testimonial.status
+    setMoving(true)
     if (await update(status)) {
-      toast.success(DONE[status], {
-        action: {
-          label: "Undo",
-          onClick: () => {
-            void update(previous)
+      toast.success(
+        status === "archived" && previous === "pending"
+          ? "Archived. It won't show on your site."
+          : DONE[status],
+        {
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void update(previous)
+            },
           },
-        },
-      })
+        }
+      )
     }
+    setMoving(false)
   }
 
   const button = (status: Status, label: string, primary = false) => {
@@ -133,7 +145,8 @@ export function TestimonialActions({
         key={status}
         type="button"
         variant={primary ? "default" : "ghost-muted"}
-        size="sm"
+        size={compact ? "xs" : "sm"}
+        disabled={moving || readOnly}
         onClick={() => {
           void move(status)
         }}

@@ -96,6 +96,8 @@ Warm off-white paper (`#f7f7f4`) fills the viewport; flat surface cards (`#f2f1e
 
 ### Schemes
 
+The appearance menu offers Light (Paper), Dark (Carbon), and System. System follows the device by default. Use semantic colors throughout the app. Widget previews keep their own light and dark host surfaces.
+
 - **Paper (`:root`)** — default warm off-white paper, `#f54e00` orange accent.
 - **Carbon (`.dark`)** — charcoal `#17181a` paper, `#1f2023` cards, `#ff6a2b` ember accent.
 - **Blueprint (`[data-flavor-scheme="blueprint"]`)** — cool grey-blue `#eef1f4` paper, `#1f5fd0` cobalt accent.
@@ -115,3 +117,10 @@ Warm off-white paper (`#f7f7f4`) fills the viewport; flat surface cards (`#f2f1e
 - **Tags / Badges:** `2px` radius (`rounded-[2px]`) in monospace so they read as labels, not buttons.
 - **Tabs:** Hairline bottom rule (`border-b border-border`) with an orange active underline (`border-primary`).
 - **Inputs:** `4px` radius on `--panel` (`#fbfbfa`) with 1px `#e2e1db` border.
+
+## Interaction and mobile
+
+- Keep the desktop sidebar shortcut instant. Delay the first workspace hint by 350ms and show adjacent hints immediately.
+- Use short press feedback and color changes for controls. Keep placeholders still. Menus open from the trigger in 200ms. The mobile sidebar takes 250ms to open and 200ms to close. With reduced motion, keep fades and color feedback and remove travel and scaling.
+- Reserve space for changing labels and validation messages. Long names can truncate in navigation and previews. Wrap full attributions and quotes in the review queue.
+- Allow for device safe areas. On touch screens, use 44px tap targets and at least 16px input text. Keep browser zoom available.

@@ -7,11 +7,13 @@ import { MonitorIcon, SmartphoneIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { TestimonialWidget } from "@/components/widgets/testimonial-widget"
 import type {
   WidgetSettings,
   WidgetTestimonial,
 } from "@/components/widgets/types"
+import { useWidgetSurface } from "@/hooks/use-widget-surface"
 import { cn } from "@/lib/utils"
 
 const SAMPLES: WidgetTestimonial[] = [
@@ -48,7 +50,7 @@ type Surface = "light" | "dark"
 type Width = "desktop" | "compact"
 
 const SURFACE: Record<Surface, string> = {
-  light: "bg-panel",
+  light: "bg-light-surface",
   dark: "bg-dark-surface",
 }
 
@@ -65,7 +67,7 @@ function Segmented<Value extends string>({
   onChange: (value: Value) => void
 }) {
   return (
-    <fieldset className="inline-flex items-center gap-0.5 rounded-full border border-border bg-background/80 p-0.5">
+    <fieldset className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-background/80 p-0.5">
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <Button
@@ -79,7 +81,9 @@ function Segmented<Value extends string>({
           }}
         >
           {option.icon}
-          {option.label}
+          <span className={option.icon ? "sr-only @sm:not-sr-only" : undefined}>
+            {option.label}
+          </span>
         </Button>
       ))}
     </fieldset>
@@ -104,8 +108,8 @@ export function WidgetPreview({
   const isSample = approved?.length === 0
   const [width, setWidth] = useState<Width>("desktop")
   const [pickedSurface, setPickedSurface] = useState<Surface | null>(null)
-  const surface =
-    pickedSurface ?? (settings.theme === "dark" ? "dark" : "light")
+  const defaultSurface = useWidgetSurface(settings.theme)
+  const surface = pickedSurface ?? defaultSurface
 
   return (
     <section
@@ -114,7 +118,7 @@ export function WidgetPreview({
     >
       <div className="rounded-md cursory-wash p-4 sm:p-6">
         <div className="flex flex-col overflow-hidden rounded-window bg-chrome shadow-window">
-          <div className="flex h-[34px] items-center justify-between gap-3 border-b border-border px-3">
+          <div className="@container flex min-h-[34px] items-center justify-between gap-2 border-b border-border px-3">
             <span aria-hidden="true" className="flex items-center gap-1.5">
               <span className="size-[9px] rounded-full bg-foreground/20" />
               <span className="size-[9px] rounded-full bg-foreground/20" />
@@ -140,7 +144,7 @@ export function WidgetPreview({
 
           <div
             className={cn(
-              "max-h-[68svh] min-h-64 overflow-auto p-5 [--tm-font:var(--font-geist)]",
+              "h-[clamp(16rem,58svh,36rem)] overflow-auto p-5 [--tm-font:var(--font-geist)]",
               SURFACE[surface]
             )}
           >
@@ -150,7 +154,9 @@ export function WidgetPreview({
                 width === "compact" ? "max-w-[22rem]" : "w-full"
               )}
             >
-              {approved === undefined ? null : (
+              {approved === undefined ? (
+                <Skeleton className="h-44 w-full" />
+              ) : (
                 <TestimonialWidget
                   testimonials={isSample ? SAMPLES : approved}
                   settings={settings}
@@ -161,8 +167,8 @@ export function WidgetPreview({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-md border border-border/80 bg-card px-3.5 py-2">
-        <p className="min-w-0 truncate font-mono text-label tracking-wide text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border/80 bg-card px-3.5 py-2">
+        <p className="min-w-0 font-mono text-label tracking-wide text-muted-foreground">
           <span className="text-foreground">Widget preview</span>
           {isSample ? " · sample quotes until you approve one" : null}
         </p>

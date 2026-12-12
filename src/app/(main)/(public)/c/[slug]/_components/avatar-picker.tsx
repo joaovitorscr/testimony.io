@@ -17,7 +17,6 @@ import {
   ImageCrop,
   ImageCropApply,
   ImageCropContent,
-  ImageCropReset,
 } from "@/components/ui/image-crop"
 
 /** Optional profile picture: pick a file, crop it to a circle, keep a data URL. */
@@ -29,6 +28,7 @@ export function AvatarPicker({
   onChange: (dataUrl: string) => void
 }) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [cropKey, setCropKey] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -45,15 +45,15 @@ export function AvatarPicker({
 
   return (
     <Field>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Avatar bordered className="size-10">
-          <AvatarImage src={value} alt="Your picture" />
+          <AvatarImage src={value || undefined} alt="Your picture" />
           <AvatarFallback variant="muted">
             <UserIcon className="size-4 text-muted-foreground" />
           </AvatarFallback>
         </Avatar>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <FieldLabel htmlFor="avatar">
+        <div className="flex min-w-0 flex-[1_1_8rem] flex-col">
+          <FieldLabel htmlFor="avatar" className="flex-wrap">
             Picture{" "}
             <span className="font-normal text-muted-foreground">
               (optional)
@@ -101,24 +101,28 @@ export function AvatarPicker({
 
           {selectedFile !== null && (
             <ImageCrop
+              key={cropKey}
               aspect={1}
               circularCrop
               file={selectedFile}
-              maxImageSize={400 * 400}
+              maxImageSize={2 * 1024 * 1024}
               onCrop={(dataUrl) => {
                 onChange(dataUrl)
                 closeDialog()
               }}
             >
               <div className="flex justify-center py-4">
-                <ImageCropContent />
+                <ImageCropContent className="[&_img]:max-h-[min(40dvh,277px)] [&_img]:w-auto [&_img]:object-contain" />
               </div>
-              <div className="flex items-center justify-end gap-2">
-                <ImageCropReset asChild>
-                  <Button variant="ghost" size="sm">
-                    Reset
-                  </Button>
-                </ImageCropReset>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCropKey((key) => key + 1)}
+                >
+                  Reset
+                </Button>
                 <Button
                   onClick={closeDialog}
                   size="sm"

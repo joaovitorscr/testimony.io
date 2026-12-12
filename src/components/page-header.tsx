@@ -1,8 +1,10 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import Link from "next/link"
+import { useSelectedLayoutSegment } from "next/navigation"
 
 import { useProject } from "@/components/project-context"
+import { ThemeMenu } from "@/components/theme"
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 
 const SECTIONS: Partial<Record<string, string>> = {
@@ -10,34 +12,41 @@ const SECTIONS: Partial<Record<string, string>> = {
   testimonials: "Testimonials",
   collect: "Collect",
   display: "Display",
+  settings: "Settings",
   account: "Account",
 }
 
 /** Top context bar: the current section on the left, the active project on the right. */
 export function PageHeader() {
-  const pathname = usePathname()
-  const { project } = useProject()
+  const segment = useSelectedLayoutSegment()
+  const { project, basePath } = useProject()
   const { isMobile, state } = useSidebar()
-  const section = SECTIONS[pathname.split("/")[1] ?? ""]
+  const section = SECTIONS[segment ?? ""]
   const showTrigger = isMobile || state === "collapsed"
 
   return (
     <header className="flex h-12 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-3 lg:px-4">
       <div className="flex min-w-0 items-center gap-2 text-compact">
         {showTrigger && <SidebarTrigger aria-label="Expand sidebar" />}
-        <span className="truncate text-muted-foreground">{project.name}</span>
+        <Link
+          href={basePath}
+          title={project.name}
+          className="truncate text-muted-foreground hover:text-foreground focus-visible:outline-ring"
+        >
+          {project.name}
+        </Link>
         {section !== undefined && (
           <>
             <span aria-hidden="true" className="text-muted-foreground/60">
               /
             </span>
-            <span className="truncate font-medium text-foreground">
+            <span className="shrink-0 font-medium text-foreground">
               {section}
             </span>
           </>
         )}
       </div>
-      <div className="flex min-w-0 items-center gap-2 rounded-sm border border-border bg-card px-2 py-1 font-mono text-label tracking-wider text-muted-foreground">
+      <div className="ml-auto hidden max-w-[45%] min-w-0 items-center gap-2 rounded-sm border border-border bg-card px-2 py-1 font-mono text-label tracking-wider text-muted-foreground lg:flex">
         <span
           aria-hidden="true"
           className={
@@ -50,8 +59,11 @@ export function PageHeader() {
         <span aria-hidden="true" className="opacity-40">
           /
         </span>
-        <span className="truncate text-foreground">{project.slug}</span>
+        <span title={project.slug} className="truncate text-foreground">
+          {project.slug}
+        </span>
       </div>
+      <ThemeMenu />
     </header>
   )
 }

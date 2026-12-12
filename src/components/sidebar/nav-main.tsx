@@ -2,10 +2,16 @@
 
 import { api } from "@convex/_generated/api"
 import { useQuery } from "convex/react"
-import { type LucideIcon, SettingsIcon } from "lucide-react"
-import type { Route } from "next"
+import {
+  LayoutDashboardIcon,
+  LayoutIcon,
+  LinkIcon,
+  MessageCircleIcon,
+  SettingsIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useState } from "react"
 
 import { useProject } from "@/components/project-context"
 import {
@@ -14,38 +20,50 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { formatCappedCount } from "@/lib/format"
 
-function formatPendingCount(pending: number, cap: number) {
-  return pending >= cap ? `${cap}+` : String(pending)
-}
+const groups = [
+  {
+    title: "Workspace",
+    items: [
+      { title: "Dashboard", url: "", icon: LayoutDashboardIcon },
+      { title: "Testimonials", url: "/testimonials", icon: MessageCircleIcon },
+      { title: "Collect", url: "/collect", icon: LinkIcon },
+      { title: "Display", url: "/display", icon: LayoutIcon },
+    ],
+  },
+  {
+    title: "Project",
+    items: [{ title: "Settings", url: "/settings", icon: SettingsIcon }],
+  },
+] as const
 
-/** Primary workspace routes, with live pending count on Testimonials. */
-export function NavMain({
-  items,
-}: {
-  items: {
-    title: string
-    url: Route
-    icon: LucideIcon
-  }[]
-}) {
+export function NavMain() {
   const pathname = usePathname()
-  const { project } = useProject()
+  const { setOpenMobile, state, isMobile } = useSidebar()
+  const [browsing, setBrowsing] = useState(false)
+  const { project, basePath } = useProject()
   const counts = useQuery(api.testimonials.counts, { projectId: project._id })
   const pending = counts?.pending ?? 0
   const pendingLabel =
     counts !== undefined && pending > 0
-      ? formatPendingCount(pending, counts.cap)
+      ? formatCappedCount(pending, counts.cap)
       : null
 
-  return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) => {
-          const isActive =
-            item.url === "/" ? pathname === "/" : pathname.startsWith(item.url)
+  return groups.map((group) => (
+    <SidebarGroup key={group.title}>
+      <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+      <SidebarMenu onPointerLeave={() => setBrowsing(false)}>
+        {group.items.map((item) => {
+          const href = `${basePath}${item.url}` as const
+          const isActive = pathname === href
           const showPending =
             item.url === "/testimonials" && pendingLabel !== null
           const tooltip = showPending
@@ -54,57 +72,56 @@ export function NavMain({
 
           return (
             <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton tooltip={tooltip} isActive={isActive} asChild>
-                <Link
-                  href={item.url}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary group-data-[collapsible=icon]:inset-x-2 group-data-[collapsible=icon]:inset-y-auto group-data-[collapsible=icon]:bottom-0 group-data-[collapsible=icon]:h-0.5 group-data-[collapsible=icon]:w-auto"
-                    />
-                  )}
-                  <item.icon strokeWidth={1.75} />
-                  <span className="truncate group-data-[collapsible=icon]:hidden">
-                    {item.title}
-                  </span>
-                  {showPending && (
-                    <>
-                      <span className="ml-auto rounded-sm bg-sidebar-accent px-1.5 py-0.5 font-mono text-2xs leading-none font-medium text-foreground tabular-nums group-data-[collapsible=icon]:hidden">
-                        {pendingLabel}
+              <Tooltip
+                delayDuration={browsing ? 0 : 350}
+                onOpenChange={(open) => {
+                  if (open) setBrowsing(true)
+                }}
+              >
+                <TooltipTrigger asChild>
+                  <SidebarMenuButton isActive={isActive} asChild>
+                    <Link
+                      aria-label={tooltip}
+                      href={href}
+                      onNavigate={() => setOpenMobile(false)}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary group-data-[collapsible=icon]:inset-x-2 group-data-[collapsible=icon]:inset-y-auto group-data-[collapsible=icon]:bottom-0 group-data-[collapsible=icon]:h-0.5 group-data-[collapsible=icon]:w-auto"
+                        />
+                      )}
+                      <item.icon strokeWidth={1.75} />
+                      <span className="truncate group-data-[collapsible=icon]:hidden">
+                        {item.title}
                       </span>
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-1.5 right-1.5 hidden size-1.5 rounded-full bg-primary group-data-[collapsible=icon]:block"
-                      />
-                    </>
-                  )}
-                </Link>
-              </SidebarMenuButton>
+                      {showPending && (
+                        <>
+                          <span className="ml-auto rounded-sm bg-sidebar-accent px-1.5 py-0.5 font-mono text-2xs leading-none font-medium text-foreground tabular-nums group-data-[collapsible=icon]:hidden">
+                            {pendingLabel}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1.5 right-1.5 hidden size-1.5 rounded-full bg-primary group-data-[collapsible=icon]:block"
+                          />
+                        </>
+                      )}
+                    </Link>
+                  </SidebarMenuButton>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="right"
+                  sideOffset={6}
+                  hidden={state !== "collapsed" || isMobile}
+                >
+                  {tooltip}
+                </TooltipContent>
+              </Tooltip>
             </SidebarMenuItem>
           )
         })}
       </SidebarMenu>
     </SidebarGroup>
-  )
-}
-
-/** The project group: opens the project settings dialog. */
-export function NavProject({ onOpenSettings }: { onOpenSettings: () => void }) {
-  return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Project</SidebarGroupLabel>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Settings" onClick={onOpenSettings}>
-            <SettingsIcon strokeWidth={1.75} />
-            <span className="group-data-[collapsible=icon]:hidden">
-              Settings
-            </span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    </SidebarGroup>
-  )
+  ))
 }

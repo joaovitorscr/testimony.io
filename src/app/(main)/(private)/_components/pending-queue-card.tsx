@@ -1,17 +1,14 @@
 "use client"
 
-import { api } from "@convex/_generated/api"
-import { useMutation } from "convex/react"
-import { format } from "date-fns"
-import { ArchiveIcon, ArrowRightIcon, CheckIcon } from "lucide-react"
+import { ArrowRightIcon } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
-import { toast } from "sonner"
 
+import { TestimonialActions } from "@/app/(main)/(private)/testimonials/_components/testimonial-actions"
 import type { Testimonial } from "@/app/(main)/(private)/testimonials/_components/testimonial-card"
+import { useProject } from "@/components/project-context"
 import { RatingStars } from "@/components/rating-stars"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -20,66 +17,57 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { formatCappedCount, formatShortDate, getInitials } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
-type TargetStatus = "approved" | "archived"
-
-const STATUS_TOAST: Record<TargetStatus, string> = {
-  approved: "Approved. It joins your widget within about a minute.",
-  archived: "Archived. It won't show on your site.",
-}
-
-function formatCount(value: number, cap: number) {
-  return value >= cap ? `${cap}+` : String(value)
-}
-
-function PendingRow({ testimonial }: { testimonial: Testimonial }) {
-  const setStatus = useMutation(api.testimonials.setStatus)
-  const [updating, setUpdating] = useState(false)
+function PendingRow({
+  testimonial,
+  readOnly,
+}: {
+  testimonial: Testimonial
+  readOnly: boolean
+}) {
   const role = [testimonial.customerTitle, testimonial.customerCompany]
     .filter((part) => part !== undefined && part !== "")
     .join(", ")
 
-  const move = async (status: TargetStatus) => {
-    setUpdating(true)
-    try {
-      await setStatus({ id: testimonial._id, status })
-      toast.success(STATUS_TOAST[status], {
-        action: {
-          label: "Undo",
-          onClick: () => {
-            void setStatus({ id: testimonial._id, status: "pending" })
-          },
-        },
-      })
-    } catch {
-      toast.error("Couldn't update the testimonial")
-      setUpdating(false)
-    }
-  }
-
   return (
     <li className="flex flex-col gap-3 px-6 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center">
+        <div className="flex min-w-0 flex-[1_1_13rem] items-start gap-2.5 sm:items-center">
           <Avatar className="size-6">
             <AvatarImage src={testimonial.avatarUrl ?? undefined} alt="" />
             <AvatarFallback>
-              {testimonial.customerName.charAt(0).toUpperCase()}
+              {getInitials(testimonial.customerName, 1)}
             </AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate text-compact font-medium text-foreground">
+          <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
+            <span
+              dir="auto"
+              title={testimonial.customerName}
+              className={cn(
+                "truncate text-compact font-medium text-foreground",
+                role !== "" && "sm:max-w-[65%]"
+              )}
+            >
               {testimonial.customerName}
             </span>
             {role !== "" && (
-              <span className="hidden truncate text-xs text-muted-foreground sm:inline">
-                · {role}
+              <span
+                dir="auto"
+                title={role}
+                className="min-w-0 truncate text-xs text-muted-foreground sm:flex-1"
+              >
+                <span aria-hidden="true" className="hidden sm:inline">
+                  ·{" "}
+                </span>
+                {role}
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {testimonial.rating !== undefined && (
             <RatingStars value={testimonial.rating} />
           )}
@@ -87,39 +75,24 @@ function PendingRow({ testimonial }: { testimonial: Testimonial }) {
             className="font-mono text-label text-muted-foreground tabular-nums"
             dateTime={new Date(testimonial._creationTime).toISOString()}
           >
-            {format(testimonial._creationTime, "MMM d")}
+            {formatShortDate(testimonial._creationTime)}
           </time>
         </div>
       </div>
 
-      <blockquote className="line-clamp-3 text-sm leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground">
+      <blockquote
+        dir="auto"
+        className="line-clamp-3 text-sm leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground"
+      >
         {testimonial.text}
       </blockquote>
 
-      <div className="flex items-center gap-1.5">
-        <Button
-          type="button"
-          size="xs"
-          disabled={updating}
-          onClick={() => {
-            void move("approved")
-          }}
-        >
-          <CheckIcon data-icon="inline-start" aria-hidden="true" />
-          Approve
-        </Button>
-        <Button
-          type="button"
-          variant="ghost-muted"
-          size="xs"
-          disabled={updating}
-          onClick={() => {
-            void move("archived")
-          }}
-        >
-          <ArchiveIcon data-icon="inline-start" aria-hidden="true" />
-          Archive
-        </Button>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <TestimonialActions
+          testimonial={testimonial}
+          compact
+          readOnly={readOnly}
+        />
       </div>
     </li>
   )
@@ -130,11 +103,14 @@ export function PendingQueueCard({
   pending,
   totalPending,
   cap,
+  readOnly = false,
 }: {
+  readOnly?: boolean
   pending: Testimonial[]
   totalPending: number
   cap: number
 }) {
+  const { basePath } = useProject()
   return (
     <Card variant="flush">
       <CardHeader variant="bordered">
@@ -146,11 +122,14 @@ export function PendingQueueCard({
         </CardDescription>
         <CardAction>
           <Link
-            href="/testimonials?status=pending"
+            href={`${basePath}/testimonials?status=pending`}
             className="inline-flex items-center gap-1 text-compact font-medium text-primary underline-offset-4 hover:underline"
           >
             Review queue
-            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+            <ArrowRightIcon
+              className="size-3.5 rtl:rotate-180"
+              aria-hidden="true"
+            />
           </Link>
         </CardAction>
       </CardHeader>
@@ -158,7 +137,11 @@ export function PendingQueueCard({
       {pending.length > 0 ? (
         <ul className="divide-y divide-border">
           {pending.map((testimonial) => (
-            <PendingRow key={testimonial._id} testimonial={testimonial} />
+            <PendingRow
+              readOnly={readOnly}
+              key={testimonial._id}
+              testimonial={testimonial}
+            />
           ))}
         </ul>
       ) : (
@@ -172,8 +155,12 @@ export function PendingQueueCard({
             </p>
           </div>
           <Link
-            href="/testimonials?status=approved"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
+            href={`${basePath}/testimonials?status=approved`}
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "h-auto max-w-full whitespace-normal",
+            })}
           >
             Browse approved testimonials
           </Link>
@@ -185,10 +172,10 @@ export function PendingQueueCard({
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>
               Showing {pending.length} newest of{" "}
-              {formatCount(totalPending, cap)} pending.
+              {formatCappedCount(totalPending, cap)} pending.
             </span>
             <Link
-              href="/testimonials?status=pending"
+              href={`${basePath}/testimonials?status=pending`}
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Review all
