@@ -1,34 +1,39 @@
-import { paginationOptsValidator } from "convex/server";
-import { ConvexError, v } from "convex/values";
+import { paginationOptsValidator } from "convex/server"
+import { ConvexError, v } from "convex/values"
 
-import type { Doc, Id } from "./_generated/dataModel";
-import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
-import { requireMember, trimToOptional } from "./lib/access";
-import { COLLECT_LIMITS } from "./lib/collect";
-import { submissionFields, vStatus } from "./schema";
+import type { Doc, Id } from "./_generated/dataModel"
+import {
+  type MutationCtx,
+  mutation,
+  type QueryCtx,
+  query,
+} from "./_generated/server"
+import { requireMember, trimToOptional } from "./lib/access"
+import { COLLECT_LIMITS } from "./lib/collect"
+import { submissionFields, vStatus } from "./schema"
 
-export const experimental_reuseContext = true;
+export const experimental_reuseContext = true
 
-const PUBLIC_LIMIT = 100;
-const submission = v.object(submissionFields);
+const PUBLIC_LIMIT = 100
+const submission = v.object(submissionFields)
 
 export function pendingSubmission(args: typeof submission.type) {
-  const customerName = args.customerName.trim();
-  const text = args.text.trim();
-  const { name, text: textLimits, detail } = COLLECT_LIMITS;
+  const customerName = args.customerName.trim()
+  const text = args.text.trim()
+  const { name, text: textLimits, detail } = COLLECT_LIMITS
   if (customerName.length === 0 || customerName.length > name.max) {
-    throw new ConvexError("Please enter a name");
+    throw new ConvexError("Please enter a name")
   }
   if (text.length < textLimits.min || text.length > textLimits.max) {
     throw new ConvexError(
-      `Testimonial must be between ${textLimits.min} and ${textLimits.max} characters`,
-    );
+      `Testimonial must be between ${textLimits.min} and ${textLimits.max} characters`
+    )
   }
   if (
     args.rating !== undefined &&
     (!Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5)
   ) {
-    throw new ConvexError("Rating must be between 1 and 5");
+    throw new ConvexError("Rating must be between 1 and 5")
   }
   return {
     customerName,
@@ -37,7 +42,7 @@ export function pendingSubmission(args: typeof submission.type) {
     rating: args.rating,
     text,
     status: "pending" as const,
-  };
+  }
 }
 
 export const addManual = mutation({
@@ -49,38 +54,42 @@ export const addManual = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { userId } = await requireMember(ctx, args.projectId);
+    const { userId } = await requireMember(ctx, args.projectId)
     if (!args.permissionConfirmed) {
-      throw new ConvexError("Confirm you have permission to publish this testimonial");
+      throw new ConvexError(
+        "Confirm you have permission to publish this testimonial"
+      )
     }
-    const source = args.source?.trim() || undefined;
+    const source = args.source?.trim() || undefined
     if (source && source.length > COLLECT_LIMITS.source.max) {
-      throw new ConvexError(`Source must be at most ${COLLECT_LIMITS.source.max} characters`);
+      throw new ConvexError(
+        `Source must be at most ${COLLECT_LIMITS.source.max} characters`
+      )
     }
     await ctx.db.insert("testimonials", {
       projectId: args.projectId,
       ...pendingSubmission(args),
       manualEntry: { source, permissionConfirmedBy: userId },
-    });
-    return null;
+    })
+    return null
   },
-});
+})
 
-const MAX_TAGS = 10;
+const MAX_TAGS = 10
 
 export function normalizeTag(value: string) {
-  const tag = value.trim().replace(/\s+/gu, " ").toLowerCase();
+  const tag = value.trim().replace(/\s+/gu, " ").toLowerCase()
   if (!tag || tag.includes(",") || tag.length > 32) {
-    throw new ConvexError("Use 1–32 characters per tag, without commas");
+    throw new ConvexError("Use 1–32 characters per tag, without commas")
   }
-  return tag;
+  return tag
 }
 
 function tagsFor(ctx: QueryCtx, id: Id<"testimonials">) {
   return ctx.db
     .query("testimonialTags")
     .withIndex("by_testimonial", (q) => q.eq("testimonialId", id))
-    .take(MAX_TAGS);
+    .take(MAX_TAGS)
 }
 
 /** Skip duplicate labels in the index, even when thousands of quotes share a tag. */
@@ -88,32 +97,35 @@ export const listTags = query({
   args: { projectId: v.id("projects"), after: v.optional(v.string()) },
   returns: v.object({ tags: v.array(v.string()), hasMore: v.boolean() }),
   handler: async (ctx, { projectId, after }) => {
-    await requireMember(ctx, projectId);
-    const tags: string[] = [];
-    let cursor = after ?? "";
+    await requireMember(ctx, projectId)
+    const tags: string[] = []
+    let cursor = after ?? ""
     while (true) {
       const row = await ctx.db
         .query("testimonialTags")
         .withIndex("by_project_tag_status_featured_submitted", (q) =>
-          q.eq("projectId", projectId).gt("tag", cursor),
+          q.eq("projectId", projectId).gt("tag", cursor)
         )
-        .first();
+        .first()
       if (!row || tags.length === 50) {
-        return { tags, hasMore: row !== null };
+        return { tags, hasMore: row !== null }
       }
-      cursor = row.tag;
-      tags.push(cursor);
+      cursor = row.tag
+      tags.push(cursor)
     }
   },
-});
+})
 
-export async function withAvatarUrl(ctx: QueryCtx, testimonial: Doc<"testimonials">) {
+export async function withAvatarUrl(
+  ctx: QueryCtx,
+  testimonial: Doc<"testimonials">
+) {
   return {
     ...testimonial,
     avatarUrl: testimonial.avatarStorageId
       ? await ctx.storage.getUrl(testimonial.avatarStorageId)
       : null,
-  };
+  }
 }
 
 async function taggedApprovals(
@@ -122,22 +134,28 @@ async function taggedApprovals(
   tag: string,
   featured: true | undefined,
   direction: "asc" | "desc",
-  limit: number,
+  limit: number
 ) {
   const matches = await ctx.db
     .query("testimonialTags")
     .withIndex("by_project_tag_status_featured_submitted", (q) =>
-      q.eq("projectId", projectId).eq("tag", tag).eq("status", "approved").eq("featured", featured),
+      q
+        .eq("projectId", projectId)
+        .eq("tag", tag)
+        .eq("status", "approved")
+        .eq("featured", featured)
     )
     .order(direction)
-    .take(limit);
+    .take(limit)
   const quotes = await Promise.all(
-    matches.map(async ({ testimonialId }) => ctx.db.get("testimonials", testimonialId)),
-  );
+    matches.map(async ({ testimonialId }) =>
+      ctx.db.get("testimonials", testimonialId)
+    )
+  )
   return quotes.filter(
     (quote): quote is Doc<"testimonials"> =>
-      quote?.projectId === projectId && quote.status === "approved",
-  );
+      quote?.projectId === projectId && quote.status === "approved"
+  )
 }
 
 /** Approved testimonials as the public widget shows them, at most 100. */
@@ -145,26 +163,32 @@ export async function listPublic(
   ctx: QueryCtx,
   projectId: Id<"projects">,
   order: "newest" | "oldest",
-  { limit = PUBLIC_LIMIT, tagFilter }: { limit?: number; tagFilter?: string } = {},
+  {
+    limit = PUBLIC_LIMIT,
+    tagFilter,
+  }: { limit?: number; tagFilter?: string } = {}
 ) {
-  const direction = order === "oldest" ? "asc" : "desc";
+  const direction = order === "oldest" ? "asc" : "desc"
   const group = (featured: true | undefined, size: number) =>
     tagFilter
       ? taggedApprovals(ctx, projectId, tagFilter, featured, direction, size)
       : ctx.db
           .query("testimonials")
           .withIndex("by_project_status_featured", (q) =>
-            q.eq("projectId", projectId).eq("status", "approved").eq("featured", featured),
+            q
+              .eq("projectId", projectId)
+              .eq("status", "approved")
+              .eq("featured", featured)
           )
           .order(direction)
-          .take(size);
-  const testimonials = await group(true, limit);
+          .take(size)
+  const testimonials = await group(true, limit)
   if (testimonials.length < limit) {
-    testimonials.push(...(await group(undefined, limit - testimonials.length)));
+    testimonials.push(...(await group(undefined, limit - testimonials.length)))
   }
   return Promise.all(
     testimonials.map(async (testimonial) => {
-      const { avatarUrl } = await withAvatarUrl(ctx, testimonial);
+      const { avatarUrl } = await withAvatarUrl(ctx, testimonial)
       return {
         _id: testimonial._id,
         _creationTime: testimonial._creationTime,
@@ -174,9 +198,9 @@ export async function listPublic(
         rating: testimonial.rating,
         text: testimonial.text,
         avatarUrl,
-      };
-    }),
-  );
+      }
+    })
+  )
 }
 
 /** One review tab of the project, newest first. */
@@ -187,12 +211,14 @@ export const list = query({
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, { projectId, status, paginationOpts }) => {
-    await requireMember(ctx, projectId);
+    await requireMember(ctx, projectId)
     const result = await ctx.db
       .query("testimonials")
-      .withIndex("by_project_and_status", (q) => q.eq("projectId", projectId).eq("status", status))
+      .withIndex("by_project_and_status", (q) =>
+        q.eq("projectId", projectId).eq("status", status)
+      )
       .order("desc")
-      .paginate(paginationOpts);
+      .paginate(paginationOpts)
     return {
       ...result,
       page: await Promise.all(
@@ -200,38 +226,38 @@ export const list = query({
           const [quote, tags] = await Promise.all([
             withAvatarUrl(ctx, testimonial),
             tagsFor(ctx, testimonial._id),
-          ]);
-          return { ...quote, tags: tags.map(({ tag }) => tag) };
-        }),
+          ])
+          return { ...quote, tags: tags.map(({ tag }) => tag) }
+        })
       ),
-    };
+    }
   },
-});
+})
 
-const COUNT_CAP = 100;
+const COUNT_CAP = 100
 
 /** Testimonials per status, each capped at 100 so the query stays cheap. */
 export const counts = query({
   args: { projectId: v.id("projects") },
   handler: async (ctx, { projectId }) => {
-    await requireMember(ctx, projectId);
+    await requireMember(ctx, projectId)
     const count = async (status: Doc<"testimonials">["status"]) => {
       const rows = await ctx.db
         .query("testimonials")
         .withIndex("by_project_and_status", (q) =>
-          q.eq("projectId", projectId).eq("status", status),
+          q.eq("projectId", projectId).eq("status", status)
         )
-        .take(COUNT_CAP);
-      return rows.length;
-    };
+        .take(COUNT_CAP)
+      return rows.length
+    }
     const [pending, approved, archived] = await Promise.all([
       count("pending"),
       count("approved"),
       count("archived"),
-    ]);
-    return { pending, approved, archived, cap: COUNT_CAP };
+    ])
+    return { pending, approved, archived, cap: COUNT_CAP }
   },
-});
+})
 
 /** Approved testimonials as the widget shows them. Used by the preview. */
 export const listApproved = query({
@@ -242,35 +268,35 @@ export const listApproved = query({
     snapshot: v.optional(v.boolean()),
   },
   handler: async (ctx, { projectId, order, tagFilter, snapshot }) => {
-    await requireMember(ctx, projectId);
+    await requireMember(ctx, projectId)
     return listPublic(ctx, projectId, order, {
       limit: snapshot ? 2 : PUBLIC_LIMIT,
       tagFilter: tagFilter === undefined ? undefined : normalizeTag(tagFilter),
-    });
+    })
   },
-});
+})
 
 async function getOwnedTestimonial(ctx: MutationCtx, id: Id<"testimonials">) {
-  const testimonial = await ctx.db.get("testimonials", id);
+  const testimonial = await ctx.db.get("testimonials", id)
   if (testimonial === null) {
-    throw new ConvexError("Testimonial not found");
+    throw new ConvexError("Testimonial not found")
   }
-  await requireMember(ctx, testimonial.projectId);
-  return testimonial;
+  await requireMember(ctx, testimonial.projectId)
+  return testimonial
 }
 
 export const setTags = mutation({
   args: { id: v.id("testimonials"), tags: v.array(v.string()) },
   returns: v.null(),
   handler: async (ctx, { id, tags }) => {
-    const quote = await getOwnedTestimonial(ctx, id);
-    const next = new Set(tags.map(normalizeTag));
+    const quote = await getOwnedTestimonial(ctx, id)
+    const next = new Set(tags.map(normalizeTag))
     if (next.size > MAX_TAGS) {
-      throw new ConvexError(`Use up to ${MAX_TAGS} tags per testimonial`);
+      throw new ConvexError(`Use up to ${MAX_TAGS} tags per testimonial`)
     }
     for (const row of await tagsFor(ctx, id)) {
       if (!next.delete(row.tag)) {
-        await ctx.db.delete("testimonialTags", row._id);
+        await ctx.db.delete("testimonialTags", row._id)
       }
     }
     for (const tag of next) {
@@ -281,20 +307,20 @@ export const setTags = mutation({
         status: quote.status,
         featured: quote.featured,
         submittedAt: quote._creationTime,
-      });
+      })
     }
-    return null;
+    return null
   },
-});
+})
 
 async function updateDisplay(
   ctx: MutationCtx,
   id: Id<"testimonials">,
-  fields: Pick<Doc<"testimonials">, "status" | "featured">,
+  fields: Pick<Doc<"testimonials">, "status" | "featured">
 ) {
-  await ctx.db.patch("testimonials", id, fields);
+  await ctx.db.patch("testimonials", id, fields)
   for (const row of await tagsFor(ctx, id)) {
-    await ctx.db.patch("testimonialTags", row._id, fields);
+    await ctx.db.patch("testimonialTags", row._id, fields)
   }
 }
 
@@ -302,48 +328,48 @@ export const setFeatured = mutation({
   args: { id: v.id("testimonials"), featured: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { id, featured }) => {
-    const testimonial = await getOwnedTestimonial(ctx, id);
+    const testimonial = await getOwnedTestimonial(ctx, id)
     if (testimonial.status !== "approved") {
-      throw new ConvexError("Only approved testimonials can be featured");
+      throw new ConvexError("Only approved testimonials can be featured")
     }
     await updateDisplay(ctx, id, {
       status: testimonial.status,
       featured: featured ? true : undefined,
-    });
-    return null;
+    })
+    return null
   },
-});
+})
 
 /** Moves a testimonial between pending, approved (public), and archived. */
 export const setStatus = mutation({
   args: { id: v.id("testimonials"), status: vStatus },
   returns: v.null(),
   handler: async (ctx, { id, status }) => {
-    const testimonial = await getOwnedTestimonial(ctx, id);
+    const testimonial = await getOwnedTestimonial(ctx, id)
     await updateDisplay(ctx, id, {
       status,
       featured: status === "approved" ? testimonial.featured : undefined,
-    });
-    return null;
+    })
+    return null
   },
-});
+})
 
 /** Deletes an archived testimonial and its photo for good. */
 export const remove = mutation({
   args: { id: v.id("testimonials") },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    const testimonial = await getOwnedTestimonial(ctx, id);
+    const testimonial = await getOwnedTestimonial(ctx, id)
     if (testimonial.status !== "archived") {
-      throw new ConvexError("Archive the testimonial before deleting it");
+      throw new ConvexError("Archive the testimonial before deleting it")
     }
     if (testimonial.avatarStorageId) {
-      await ctx.storage.delete(testimonial.avatarStorageId);
+      await ctx.storage.delete(testimonial.avatarStorageId)
     }
     for (const row of await tagsFor(ctx, id)) {
-      await ctx.db.delete("testimonialTags", row._id);
+      await ctx.db.delete("testimonialTags", row._id)
     }
-    await ctx.db.delete("testimonials", id);
-    return null;
+    await ctx.db.delete("testimonials", id)
+    return null
   },
-});
+})

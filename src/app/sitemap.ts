@@ -1,9 +1,9 @@
-import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next"
 
-import { env } from "@/env";
+import { env } from "@/env"
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const siteUrl = env.NEXT_PUBLIC_APP_URL;
+  const siteUrl = env.NEXT_PUBLIC_APP_URL
 
   return [
     {
@@ -24,5 +24,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
-  ];
+  ]
 }

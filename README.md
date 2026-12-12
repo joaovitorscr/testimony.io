@@ -98,8 +98,10 @@ no setup:
 Or fetch them as JSON on your server and render them yourself:
 
 ```ts
-const res = await fetch("https://testimony-io.vercel.app/api/v1/widgets/YOUR_WIDGET_ID");
-const { testimonials } = await res.json();
+const res = await fetch(
+  "https://testimony-io.vercel.app/api/v1/widgets/YOUR_WIDGET_ID"
+)
+const { testimonials } = await res.json()
 ```
 
 See [the API contract](docs/internals/architecture.md#public-api-v1).

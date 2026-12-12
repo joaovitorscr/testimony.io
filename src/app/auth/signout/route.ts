@@ -1,3 +1,3 @@
-import { auth } from "@/lib/server-auth";
+import { auth } from "@/lib/server-auth"
 
-export const POST = auth.signOutHandler;
+export const POST = auth.signOutHandler
