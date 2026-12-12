@@ -3,13 +3,8 @@ import { ConvexError, v } from "convex/values"
 
 import { components } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
-import {
-  type MutationCtx,
-  mutation,
-  type QueryCtx,
-  query,
-} from "./_generated/server"
-import { trimToOptional } from "./lib/access"
+import { type MutationCtx, mutation, query } from "./_generated/server"
+import { findProject, trimToOptional } from "./lib/access"
 import { COLLECT_LIMITS } from "./lib/collect"
 
 export const experimental_reuseContext = true
@@ -25,16 +20,6 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
 
 const BUSY =
   "This form is getting a lot of submissions. Please try again in a few minutes."
-
-async function findProject(ctx: QueryCtx | MutationCtx, slug: string) {
-  if (slug.length === 0 || slug.length > 50) {
-    return null
-  }
-  return ctx.db
-    .query("projects")
-    .withIndex("by_slug", (q) => q.eq("slug", slug))
-    .unique()
-}
 
 async function requireCollectingProject(ctx: MutationCtx, slug: string) {
   const project = await findProject(ctx, slug)

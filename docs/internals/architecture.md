@@ -2,12 +2,12 @@
 
 Testimony.io collects customer testimonials through one shareable link per
 project, lets the team approve them, and shows the approved ones in an
-embeddable widget or through a public JSON API.
+embeddable widget, on a public Wall of Love or through a public JSON API.
 
 ## Stack
 
 - **Next.js 16** (App Router, React Compiler, typed routes) renders the
-  dashboard, the public collection page, and the embed.
+  dashboard, the public collection page, the wall and the embed.
 - **Convex** is the backend: database, queries, mutations, and file storage.
   Every dashboard query is a live subscription, so the UI updates without
   refetching.
@@ -20,7 +20,7 @@ embeddable widget or through a public JSON API.
   prerendered sign-in page skip the proxy.
 - **Convex Rate Limiter** (`@convex-dev/rate-limiter`, registered in
   `convex/convex.config.ts`) throttles the public collection form.
-- **Vercel** hosts Next.js and its CDN caches the embed and the public API;
+- **Vercel** hosts Next.js and its CDN caches the wall, embed and public API;
   **Convex Cloud** hosts the backend. See [deployment.md](./deployment.md).
 
 At the 100-session limit, the pnpm patch for Convex Auth checks the oldest
@@ -62,7 +62,7 @@ Defined in `convex/schema.ts`.
 | `widgets`      | One per project: display settings. Its id is the public key of the embed.                                 |
 
 A testimonial's `status` is `pending` until a member reviews it, then
-`approved` (shown by the widget) or `archived` (kept, shown nowhere). The
+`approved` (shown publicly) or `archived` (kept, shown nowhere). The
 dashboard approves and archives; Undo moves it back to where it was. Only
 archived testimonials can be deleted.
 
@@ -86,9 +86,11 @@ Public functions are limited to what anonymous visitors need:
   settings. They are public by design, so any site may embed a widget or call
   the public API, with no key or domain list. The widget id identifies a
   widget; it is not a secret.
+- `widgets.getWall` looks up the project by slug and adds only the project
+  name to the same public widget data.
 
-The embed and `/api/v1/` sit outside `src/proxy.ts`, so their responses never
-carry cookies and the CDN can cache them.
+The wall, embed and `/api/v1/` sit outside `src/proxy.ts`, so their responses
+never carry cookies and the CDN can cache them.
 
 ## Dashboard
 
@@ -103,7 +105,7 @@ URL and the public collection link stable.
 | Dashboard    | `/projects/<slug>`                      | Project metrics, inline pending review, collection link and widget preview. |
 | Testimonials | `/projects/<slug>/testimonials`         | Review pending, approved and archived submissions.                          |
 | Collect      | `/projects/<slug>/collect`              | Share the form, pause submissions or change the question.                   |
-| Display      | `/projects/<slug>/display`              | Configure the widget, preview it and copy the embed or API example.         |
+| Display      | `/projects/<slug>/display`              | Open the public wall, edit the widget and copy the embed or API example.   |
 | Settings     | `/projects/<slug>/settings`             | View project details. Owners can rename the project without changing its URLs. |
 | Account      | `/projects/<slug>/account`              | Edit the user's profile across projects while keeping the workspace open.    |
 
@@ -193,6 +195,13 @@ snippet: an iframe of `/embed/<widgetId>` and `public/embed.js`.
   component receives the quote data so the server component payload stays
   small. Cards share a stylesheet scoped to `.tm-root`, with the theme and
   accent as CSS variables. The grid wraps cards to the available width.
+
+### Sharing the Wall of Love
+
+Display links to `/wall/<slug>`, a standalone page with the project name and
+the same cards, settings and 60-second revalidation as the embed. It shows
+an empty message until the first approval. Unknown slugs return 404. Renaming
+the project keeps the link stable, and pausing collection leaves the wall up.
 
 ### Public API (v1)
 
@@ -285,6 +294,7 @@ src/
     (public)/           Sign-in and the collection page
     onboarding/         Dedicated first-project screen, behind sign-in
   app/(embed)/          Root layout and page of the embeddable widget
+  app/wall/             Standalone public Wall of Love, keyed by project slug
   app/api/v1/           Public read API (lib/public-api.ts holds its contract)
   app/auth/             Convex Auth sign-in, refresh, and sign-out handlers
   components/           App components; components/ui is vendored shadcn

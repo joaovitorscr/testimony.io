@@ -1,8 +1,7 @@
 import { api } from "@convex/_generated/api"
-import { ConvexHttpClient } from "convex/browser"
 
 import { TestimonialWidget } from "@/components/widgets/testimonial-widget"
-import { env } from "@/env"
+import { publicWidgetClient } from "@/lib/public-widget"
 
 import { EmbedResize } from "./embed-resize"
 
@@ -12,9 +11,7 @@ export function generateStaticParams() {
   return []
 }
 
-const convex = new ConvexHttpClient(env.NEXT_PUBLIC_CONVEX_URL, {
-  fetch: async (input, init) => fetch(input, { ...init, next: { revalidate } }),
-})
+const convex = publicWidgetClient(revalidate)
 
 export default async function EmbedPage({
   params,
