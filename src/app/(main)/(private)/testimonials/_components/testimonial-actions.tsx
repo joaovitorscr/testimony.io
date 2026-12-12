@@ -5,6 +5,7 @@ import { useMutation } from "convex/react"
 import {
   ArchiveIcon,
   CheckIcon,
+  LinkIcon,
   PinIcon,
   PinOffIcon,
   Trash2Icon,
@@ -23,6 +24,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { env } from "@/env"
+import { useCopy } from "@/hooks/use-copy"
 
 import type { Testimonial } from "./testimonial-card"
 
@@ -32,6 +40,36 @@ const DONE: Record<Status, string> = {
   approved: "Testimonial approved.",
   archived: "Testimonial archived.",
   pending: "Moved back to pending.",
+}
+
+function CopyTestimonialLink({
+  id,
+  disabled,
+}: {
+  id: Testimonial["_id"]
+  disabled: boolean
+}) {
+  const { copy } = useCopy()
+  const url = new URL(`/t/${id}`, env.NEXT_PUBLIC_APP_URL).href
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost-muted"
+          size="icon-sm"
+          aria-label="Copy testimonial link"
+          disabled={disabled}
+          onClick={() => {
+            void copy(url, "Testimonial link copied")
+          }}
+        >
+          <LinkIcon />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Copy testimonial link</TooltipContent>
+    </Tooltip>
+  )
 }
 
 function DeleteButton({ testimonial }: { testimonial: Testimonial }) {
@@ -189,6 +227,7 @@ export function TestimonialActions({
     const Icon = testimonial.featured ? PinOffIcon : PinIcon
     return (
       <>
+        <CopyTestimonialLink id={testimonial._id} disabled={busy || readOnly} />
         <Button
           type="button"
           variant="ghost"
