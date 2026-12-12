@@ -91,6 +91,8 @@ Public functions are limited to what anonymous visitors need:
   widget; it is not a secret.
 - `widgets.getWall` looks up the project by slug and adds only the project
   name to the same public widget data.
+- `testimonials.getPublic` returns one approved quote and the project name.
+  It uses the same public fields as the widget and never reads tag assignments.
 
 The wall, embed and `/api/v1/` sit outside `src/proxy.ts`, so their responses
 never carry cookies and the CDN can cache them.
@@ -189,8 +191,9 @@ testimonial's creation time records when permission was confirmed.
 
 Both paths use `pendingSubmission` for validation and start in Pending.
 Only public submissions trigger owner emails.
-Members can see the source on the review card. The public widget, wall and
-API receive only the fields selected by `listPublic`, even after approval.
+Members can see the source on the review card. The public widget, wall,
+individual links and API receive only the fields selected by
+`publicTestimonial`, even after approval.
 
 ### Reviewing
 
@@ -245,6 +248,17 @@ Display links to `/wall/<slug>`, a standalone page with the project name and
 the same cards, settings and 60-second revalidation as the embed. It shows
 an empty message when no approvals match. Unknown slugs return 404. Renaming
 the project keeps the link stable, and pausing collection leaves the wall up.
+
+### Sharing a single testimonial
+
+Members can copy `/t/<testimonialId>` from an approved card. The ID stays
+stable through project renames. Pausing collection or filtering the widget
+doesn't change access to the link.
+
+The standalone page bypasses the auth proxy and checks approval on every
+request without caching the response. Archiving or moving a quote back to
+pending makes the next request return the same 404 as a malformed link or
+missing quote. Approving it again restores the original link.
 
 ### Public API (v1)
 
@@ -338,6 +352,7 @@ src/
     onboarding/         Dedicated first-project screen, behind sign-in
   app/(embed)/          Root layout and page of the embeddable widget
   app/wall/             Standalone public Wall of Love, keyed by project slug
+  app/t/                Uncached public page for one approved testimonial
   app/api/v1/           Public read API (lib/public-api.ts holds its contract)
   app/auth/             Convex Auth sign-in, refresh, and sign-out handlers
   components/           App components; components/ui is vendored shadcn

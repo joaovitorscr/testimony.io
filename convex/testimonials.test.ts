@@ -120,6 +120,90 @@ describe("reviewing testimonials", () => {
   })
 })
 
+describe("public testimonial links", () => {
+  test("only the approved quote and project name are public", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, projectId } = await acmeProject(backend)
+    const fields = {
+      customerName: review.customerName,
+      customerTitle: "Engineer",
+      customerCompany: "Compiler Co",
+      rating: review.rating,
+      text: review.text,
+    }
+    await owner.as.mutation(api.testimonials.addManual, {
+      ...fields,
+      projectId,
+      permissionConfirmed: true,
+      source: "Private support thread",
+    })
+    const { page } = await owner.as.query(api.testimonials.list, {
+      projectId,
+      status: "pending",
+      paginationOpts: { numItems: 1, cursor: null },
+    })
+    const { _id: id, _creationTime } = only(page)
+    const read = () => backend.query(api.testimonials.getPublic, { id })
+    await expect(read()).resolves.toBeNull()
+
+    await owner.as.mutation(api.testimonials.setStatus, {
+      id,
+      status: "approved",
+    })
+    await owner.as.mutation(api.testimonials.setTags, { id, tags: ["vip"] })
+    await owner.as.mutation(api.testimonials.setFeatured, {
+      id,
+      featured: true,
+    })
+    await backend.run(async (ctx) =>
+      ctx.db.insert("testimonials", {
+        projectId,
+        customerName: "Another customer",
+        text: "Another approval",
+        status: "approved",
+      })
+    )
+    const testimonial = { _id: id, _creationTime, ...fields, avatarUrl: null }
+    await expect(read()).resolves.toStrictEqual({
+      projectName: "Acme",
+      testimonial,
+    })
+    await owner.as.mutation(api.projects.rename, {
+      projectId,
+      name: "Acme Labs",
+    })
+    await owner.as.mutation(api.projects.updateCollection, {
+      projectId,
+      isCollecting: false,
+      prompt: "Private prompt",
+    })
+    await expect(read()).resolves.toStrictEqual({
+      projectName: "Acme Labs",
+      testimonial,
+    })
+
+    await owner.as.mutation(api.testimonials.setStatus, {
+      id,
+      status: "archived",
+    })
+    await expect(read()).resolves.toBeNull()
+    await owner.as.mutation(api.testimonials.remove, { id })
+    await expect(read()).resolves.toBeNull()
+  })
+
+  test("malformed and wrong-table IDs give the same unavailable result", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { projectId } = await acmeProject(backend)
+    for (const id of ["", "not-an-id", "one/two", projectId]) {
+      await expect(
+        backend.query(api.testimonials.getPublic, { id })
+      ).resolves.toBeNull()
+    }
+  })
+})
+
 describe("manual testimonials", () => {
   const entry = {
     customerName: review.customerName,

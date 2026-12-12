@@ -158,6 +158,51 @@ async function taggedApprovals(
   )
 }
 
+async function publicTestimonial(
+  ctx: QueryCtx,
+  testimonial: Doc<"testimonials">
+) {
+  const { avatarUrl } = await withAvatarUrl(ctx, testimonial)
+  return {
+    _id: testimonial._id,
+    _creationTime: testimonial._creationTime,
+    customerName: testimonial.customerName,
+    customerCompany: testimonial.customerCompany,
+    customerTitle: testimonial.customerTitle,
+    rating: testimonial.rating,
+    text: testimonial.text,
+    avatarUrl,
+  }
+}
+
+export const getPublic = query({
+  args: { id: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      projectName: v.string(),
+      testimonial: v.object({
+        _id: v.id("testimonials"),
+        _creationTime: v.number(),
+        ...submissionFields,
+        avatarUrl: v.union(v.string(), v.null()),
+      }),
+    })
+  ),
+  handler: async (ctx, { id }) => {
+    const key = ctx.db.normalizeId("testimonials", id)
+    const quote = key && (await ctx.db.get("testimonials", key))
+    if (quote?.status !== "approved") return null
+
+    const project = await ctx.db.get("projects", quote.projectId)
+    if (!project) return null
+    return {
+      projectName: project.name,
+      testimonial: await publicTestimonial(ctx, quote),
+    }
+  },
+})
+
 /** Approved testimonials as the public widget shows them, at most 100. */
 export async function listPublic(
   ctx: QueryCtx,
@@ -186,21 +231,7 @@ export async function listPublic(
   if (testimonials.length < limit) {
     testimonials.push(...(await group(undefined, limit - testimonials.length)))
   }
-  return Promise.all(
-    testimonials.map(async (testimonial) => {
-      const { avatarUrl } = await withAvatarUrl(ctx, testimonial)
-      return {
-        _id: testimonial._id,
-        _creationTime: testimonial._creationTime,
-        customerName: testimonial.customerName,
-        customerCompany: testimonial.customerCompany,
-        customerTitle: testimonial.customerTitle,
-        rating: testimonial.rating,
-        text: testimonial.text,
-        avatarUrl,
-      }
-    })
-  )
+  return Promise.all(testimonials.map((quote) => publicTestimonial(ctx, quote)))
 }
 
 /** One review tab of the project, newest first. */
