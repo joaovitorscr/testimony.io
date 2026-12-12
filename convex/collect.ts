@@ -1,11 +1,12 @@
 import { HOUR, RateLimiter } from "@convex-dev/rate-limiter"
 import { ConvexError, v } from "convex/values"
 
-import { components } from "./_generated/api"
+import { components, internal } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
 import { type MutationCtx, mutation, query } from "./_generated/server"
 import { findProject } from "./lib/access"
 import { submissionFields } from "./schema"
+import { emailConfig } from "./submissionEmails"
 import { pendingSubmission } from "./testimonials"
 
 export const experimental_reuseContext = true
@@ -111,11 +112,16 @@ export const submit = mutation({
     }
     await limit(ctx, "submit", project._id)
 
-    await ctx.db.insert("testimonials", {
+    const testimonialId = await ctx.db.insert("testimonials", {
       projectId: project._id,
       ...submission,
       avatarStorageId: args.avatarStorageId,
     })
+    if (project.submissionEmails !== false && emailConfig()) {
+      await ctx.scheduler.runAfter(0, internal.submissionEmails.notifyOwner, {
+        testimonialId,
+      })
+    }
     return null
   },
 })

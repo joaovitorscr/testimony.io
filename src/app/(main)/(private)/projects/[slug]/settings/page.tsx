@@ -2,7 +2,7 @@
 
 import { api } from "@convex/_generated/api"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "convex/react"
+import { useMutation, useQuery } from "convex/react"
 import { ConvexError } from "convex/values"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
@@ -12,8 +12,15 @@ import { useProject } from "@/components/project-context"
 import { ProjectNameField } from "@/components/project-name-fields"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { env } from "@/env"
 import { type ProjectNameValues, projectNameSchema } from "@/lib/project-schema"
 
@@ -110,7 +117,56 @@ export default function ProjectSettingsPage() {
             )}
           </Card>
         </form>
+        {isOwner && <SubmissionEmails />}
       </div>
     </div>
+  )
+}
+
+function SubmissionEmails() {
+  const { project } = useProject()
+  const settings = useQuery(api.submissionEmails.settings, {
+    projectId: project._id,
+  })
+  const setEnabled = useMutation(
+    api.submissionEmails.setEnabled
+  ).withOptimisticUpdate((store, { projectId, enabled }) => {
+    const query = api.submissionEmails.settings
+    const current = store.getQuery(query, { projectId })
+    if (current) store.setQuery(query, { projectId }, { ...current, enabled })
+  })
+  if (!settings) return null
+
+  return (
+    <Card>
+      <CardContent>
+        <Field orientation="horizontal" density="wide">
+          <FieldContent>
+            <FieldLabel htmlFor="submission-emails" size="lead">
+              New testimonial emails
+            </FieldLabel>
+            <FieldDescription
+              id="submission-emails-description"
+              className="[overflow-wrap:anywhere]"
+            >
+              Email {settings.email} when someone submits a testimonial for this
+              project.
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id="submission-emails"
+            aria-describedby="submission-emails-description"
+            checked={settings.enabled}
+            onCheckedChange={async (enabled) => {
+              try {
+                await setEnabled({ projectId: project._id, enabled })
+              } catch {
+                toast.error("Couldn't save your email preference")
+              }
+            }}
+          />
+        </Field>
+      </CardContent>
+    </Card>
   )
 }
