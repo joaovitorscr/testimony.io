@@ -355,8 +355,6 @@ Revisit one only with a concrete user need.
 - **Cached, not live, on customer sites.** The embed and the API refresh about
   every minute instead of holding a live subscription on every visitor's
   page. The dashboard stays live.
-- **No analytics or multiple widgets yet.**
-  Each is a feature to add when someone asks, not before.
 
 ## Code layout
 
