@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { getInitials } from "@/lib/format"
 
 import { EditTags } from "./edit-tags"
+import { SocialImageDialog } from "./social-image-dialog"
 
 export type Testimonial = FunctionReturnType<
   typeof api.testimonials.list
@@ -107,6 +108,9 @@ export function TestimonialCard({
 
       <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border bg-panel/60 px-3 py-2">
         <EditTags testimonial={testimonial} />
+        {testimonial.status === "approved" && (
+          <SocialImageDialog testimonial={testimonial} />
+        )}
         {actions}
       </div>
     </article>
