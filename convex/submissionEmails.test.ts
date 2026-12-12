@@ -72,24 +72,31 @@ test("a public submission queues one owner email even if the job runs twice", as
   expect(transport).toHaveBeenCalledTimes(2)
 })
 
-test("manual entries never notify the owner, even if the job is invoked directly", async () => {
-  expect.hasAssertions()
-  const { backend, owner, projectId, transport, drain } = await setup()
-  await owner.as.mutation(api.testimonials.addManual, {
-    projectId,
-    customerName: review.customerName,
-    text: review.text,
-    permissionConfirmed: true,
-  })
-  const testimonial = await backend.run(async (ctx) =>
-    only(await ctx.db.query("testimonials").take(2))
-  )
-  await backend.mutation(internal.submissionEmails.notifyOwner, {
-    testimonialId: testimonial._id,
-  })
-  await drain()
-  expect(transport).not.toHaveBeenCalled()
-})
+test.each(["manual", "CSV"])(
+  "%s entries never notify the owner, even if the job is invoked directly",
+  async (kind) => {
+    expect.hasAssertions()
+    const { backend, owner, projectId, transport, drain } = await setup()
+    const row = { customerName: review.customerName, text: review.text }
+    const args = { projectId, permissionConfirmed: true }
+    if (kind === "manual") {
+      await owner.as.mutation(api.testimonials.addManual, { ...args, ...row })
+    } else {
+      await owner.as.mutation(api.testimonials.importCsv, {
+        ...args,
+        rows: [row],
+      })
+    }
+    const testimonial = await backend.run(async (ctx) =>
+      only(await ctx.db.query("testimonials").take(2))
+    )
+    await backend.mutation(internal.submissionEmails.notifyOwner, {
+      testimonialId: testimonial._id,
+    })
+    await drain()
+    expect(transport).not.toHaveBeenCalled()
+  }
+)
 
 test("reviewing before delivery and undoing the review do not trigger email", async () => {
   expect.hasAssertions()

@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCappedCount } from "@/lib/format"
 
 import { AddTestimonialDialog } from "./add-testimonial-dialog"
+import { CsvDialog } from "./csv-dialog"
 import { TestimonialActions } from "./testimonial-actions"
 import { type Testimonial, TestimonialCard } from "./testimonial-card"
 
@@ -216,6 +217,11 @@ export function TestimonialList() {
   const [search, setSearch] = useState("")
   const query = useDeferredValue(search.trim().toLowerCase())
 
+  function showPending() {
+    setSearch("")
+    void setStatus("pending")
+  }
+
   const empty =
     counts && counts.pending + counts.approved + counts.archived === 0
   const tabs = (
@@ -278,13 +284,10 @@ export function TestimonialList() {
         title="Testimonials"
         description="Review what your customers sent. Only approved testimonials appear on your site."
         actions={
-          <AddTestimonialDialog
-            key={project._id}
-            onAdded={() => {
-              setSearch("")
-              void setStatus("pending")
-            }}
-          />
+          <div key={project._id} className="flex flex-wrap items-center gap-2">
+            <CsvDialog onAdded={showPending} />
+            <AddTestimonialDialog onAdded={showPending} />
+          </div>
         }
       />
       {empty ? <GetStarted /> : tabs}
