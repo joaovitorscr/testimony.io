@@ -85,6 +85,8 @@ Public functions are limited to what anonymous visitors need:
 
 - `collect.getForm`, `collect.generateAvatarUploadUrl`, and `collect.submit`,
   keyed by the project slug and refused while the project is paused.
+- `permissionRequests.get` and `permissionRequests.respond`, limited to one
+  open request identified by its private token.
 - `widgets.getPublic`, which returns only approved testimonials and display
   settings. It excludes widget names, tag names and the filter. Any site may embed a widget
   or call the public API, with no key or domain list. The widget id identifies a
@@ -197,6 +199,29 @@ Only public submissions trigger owner emails.
 Members can see the source on the review card. The public widget, wall,
 individual links and API receive only the fields selected by
 `publicTestimonial`, even after approval.
+
+### Asking for permission to use existing feedback
+
+On Testimonials, **Permission requests** lets a member prepare a quote,
+attribution and optional rating, then copy a link to send personally. Anyone
+with that link can respond once. It establishes possession of the link and
+doesn't verify identity. No email is sent. Members can see the status and
+cancel an open request, even when the public collection form is paused.
+
+The non-indexed `/permission` page reads the random token from the URL
+fragment so it stays out of HTTP requests to Next.js. Only the quote, project
+name, website-use terms and expiry reach the recipient. The name and terms
+are fixed when the link is created. A scheduled mutation retires the token
+after seven days and refreshes open pages. Reads and responses check expiry
+independently. Canceling or answering retires the token immediately.
+
+The `permissionRequests` table keeps proposals out of testimonials, CSV
+exports and public displays.
+Acceptance closes the request and creates one pending testimonial in the
+same transaction. Its `customerConsent` records the request ID, acceptance
+time and optional private source separately from a member's `manualEntry`.
+Only ordinary member approval makes the quote public. Permanently deleting
+an archived testimonial removes its linked request too.
 
 ### Moving written testimonials by CSV
 
@@ -384,10 +409,10 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
 Choices made on purpose, with the reason, so they aren't undone by accident.
 Revisit one only with a concrete user need.
 
-- **One reusable link, no single-use invitations.** One link per customer made
+- **One reusable link for open collection.** One link per customer made
   owners create and track a link for every person, and nothing could be
   shared in an email footer or an app. Review before publishing makes an open
-  link safe. Per-recipient tracking would need a real use case first.
+  link safe. A private link is only needed to review a specific existing quote.
 - **The slug never changes.** It is the collection link, so a rename that
   changed it would break every link already sent.
 - **Moderation and display order are separate.** `status` controls whether a

@@ -70,7 +70,7 @@ export default convexAuthNextjsProxy(
  */
 export const config = {
   matcher: [
-    "/((?!sign-in(?:/|$)|c/|auth(?:/|$)|embed/|wall/|t(?:/|$)|api/v1/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|js)$).*)",
+    "/((?!sign-in(?:/|$)|c/|permission(?:/|$)|auth(?:/|$)|embed/|wall/|t(?:/|$)|api/v1/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|js)$).*)",
     { source: "/sign-in/:path*", has: [{ type: "header", key: "cookie" }] },
     { source: "/c/:slug", has: [{ type: "header", key: "cookie" }] },
   ],
