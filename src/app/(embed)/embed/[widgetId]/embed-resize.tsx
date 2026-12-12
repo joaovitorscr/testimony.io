@@ -1,6 +1,6 @@
-"use client";
+"use client"
 
-import { useEffect } from "react";
+import { useEffect } from "react"
 
 /**
  * Reports the widget's height to the embedding page, where `public/embed.js`
@@ -9,13 +9,13 @@ import { useEffect } from "react";
  */
 export function EmbedResize() {
   useEffect(() => {
-    const root = document.documentElement;
+    const root = document.documentElement
     const post = () => {
-      const height = Math.ceil(root.getBoundingClientRect().height);
-      globalThis.parent.postMessage({ type: "testimony:height", height }, "*");
-    };
+      const height = Math.ceil(root.getBoundingClientRect().height)
+      globalThis.parent.postMessage({ type: "testimony:height", height }, "*")
+    }
     const onMessage = (event: MessageEvent<unknown>) => {
-      const { data } = event;
+      const { data } = event
       if (
         event.source === globalThis.parent &&
         typeof data === "object" &&
@@ -23,17 +23,17 @@ export function EmbedResize() {
         "type" in data &&
         data.type === "testimony:ping"
       ) {
-        post();
+        post()
       }
-    };
-    const observer = new ResizeObserver(post);
-    observer.observe(root);
-    globalThis.addEventListener("message", onMessage);
+    }
+    const observer = new ResizeObserver(post)
+    observer.observe(root)
+    globalThis.addEventListener("message", onMessage)
     return () => {
-      observer.disconnect();
-      globalThis.removeEventListener("message", onMessage);
-    };
-  }, []);
+      observer.disconnect()
+      globalThis.removeEventListener("message", onMessage)
+    }
+  }, [])
 
-  return null;
+  return null
 }

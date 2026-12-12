@@ -1,6 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest"
 
-import { normalizeSlug, SLUG_PATTERN } from "./slug";
+import { normalizeSlug, SLUG_PATTERN } from "./slug"
 
 describe("normalizeSlug", () => {
   test.each([
@@ -9,8 +9,8 @@ describe("normalizeSlug", () => {
     ["--Already-Slugged--", "already-slugged"],
     ["Café 2.0", "caf-2-0"],
   ])("turns %s into %s", (input, slug) => {
-    expect.hasAssertions();
-    expect(normalizeSlug(input)).toBe(slug);
-    expect(slug).toMatch(SLUG_PATTERN);
-  });
-});
+    expect.hasAssertions()
+    expect(normalizeSlug(input)).toBe(slug)
+    expect(slug).toMatch(SLUG_PATTERN)
+  })
+})

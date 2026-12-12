@@ -3,10 +3,10 @@ allowBuilds:
   msw: false
   sharp: true
 patchedDependencies:
-  '@convex-dev/auth@2.0.0': patches/@convex-dev__auth@2.0.0.patch
-  '@convex-dev/rate-limiter@0.4.3': patches/@convex-dev__rate-limiter@0.4.3.patch
-  '@phi-ag/argon2@0.6.4': patches/@phi-ag__argon2@0.6.4.patch
+  "@convex-dev/auth@2.0.0": patches/@convex-dev__auth@2.0.0.patch
+  "@convex-dev/rate-limiter@0.4.3": patches/@convex-dev__rate-limiter@0.4.3.patch
+  "@phi-ag/argon2@0.6.4": patches/@phi-ag__argon2@0.6.4.patch
 packageExtensions:
-  '@convex-dev/auth@2.0.0':
+  "@convex-dev/auth@2.0.0":
     dependencies:
-      '@phi-ag/argon2': 0.6.4
+      "@phi-ag/argon2": 0.6.4

@@ -7,8 +7,9 @@ cluster.setupPrimary({
   args: ["start", ...process.argv.slice(2)],
 })
 
-const workers = Array.from({ length: Math.min(4, availableParallelism()) }, () =>
-  cluster.fork()
+const workers = Array.from(
+  { length: Math.min(4, availableParallelism()) },
+  () => cluster.fork()
 )
 
 function stop() {
