@@ -3,6 +3,7 @@
 import { api } from "@convex/_generated/api"
 import type { Doc } from "@convex/_generated/dataModel"
 import { useQuery } from "convex/react"
+import { useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 
 import { useProject } from "@/components/project-context"
@@ -11,14 +12,16 @@ import type { WidgetSettings } from "@/components/widgets/types"
 
 import { InstallSnippet } from "./install-snippet"
 import { WidgetConfigurator } from "./widget-configurator"
+import { WidgetPicker } from "./widget-picker"
 import { WidgetPreview } from "./widget-preview"
 
 /** Settings beside a live preview, with the embed code underneath. */
 export function DisplayEditor() {
   const { project } = useProject()
-  const widget = useQuery(api.widgets.get, { projectId: project._id })
+  const [selected, setSelected] = useState<string>()
+  const widgets = useQuery(api.widgets.list, { projectId: project._id })
 
-  if (widget === undefined) {
+  if (widgets === undefined) {
     return (
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <Skeleton className="h-96 w-full" />
@@ -27,11 +30,17 @@ export function DisplayEditor() {
     )
   }
 
-  if (widget === null) {
+  const widget = widgets.find((item) => item._id === selected) ?? widgets[0]
+  if (!widget) {
     return null
   }
 
-  return <Editor key={widget._id} widget={widget} />
+  return (
+    <>
+      <WidgetPicker widgets={widgets} widget={widget} onSelect={setSelected} />
+      <Editor key={widget._id} widget={widget} />
+    </>
+  )
 }
 
 /** The form lives here so the preview shows each change before it saves. */

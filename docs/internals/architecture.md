@@ -60,7 +60,7 @@ Defined in `convex/schema.ts`.
 | `members`         | Who can access a project, with a role (`owner` or `member`).                                              |
 | `testimonials`    | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
 | `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
-| `widgets`         | One per project. Its id is the public key of the embed. It stores display settings and an optional tag.   |
+| `widgets`         | Named project widgets with independent settings, tag filters and public IDs for embeds and API calls.     |
 
 A testimonial's `status` is `pending` until a member reviews it, then
 `approved` (eligible for display) or `archived` (kept, shown nowhere). The
@@ -69,7 +69,7 @@ archived testimonials can be deleted. Members can feature or unfeature an
 approved testimonial. Archiving it or moving it back to pending clears the
 pin, even if the team later approves it again.
 
-Creating a project also creates the owner membership and the widget, and makes
+Creating a project also creates the owner membership and first widget, and makes
 the project active for its creator. Renaming a project never changes its slug,
 so shared links keep working.
 
@@ -86,7 +86,7 @@ Public functions are limited to what anonymous visitors need:
 - `collect.getForm`, `collect.generateAvatarUploadUrl`, and `collect.submit`,
   keyed by the project slug and refused while the project is paused.
 - `widgets.getPublic`, which returns only approved testimonials and display
-  settings. It excludes tag names and the filter. Any site may embed a widget
+  settings. It excludes widget names, tag names and the filter. Any site may embed a widget
   or call the public API, with no key or domain list. The widget id identifies a
   widget; it is not a secret.
 - `widgets.getWall` looks up the project by slug and adds only the project
@@ -108,7 +108,7 @@ URL and the public collection link stable.
 | Dashboard    | `/projects/<slug>`              | Project metrics, inline pending review, collection link and widget preview. |
 | Testimonials | `/projects/<slug>/testimonials` | Add written feedback and review pending, approved and archived submissions. |
 | Collect      | `/projects/<slug>/collect`      | Share the form, pause submissions or change the question.                   |
-| Display      | `/projects/<slug>/display`      | Open the public wall, edit the widget and copy the embed or API example.    |
+| Display      | `/projects/<slug>/display`      | Manage widgets, open the public wall and copy each embed or API URL.        |
 | Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage new testimonial emails.            |
 | Account      | `/projects/<slug>/account`      | Edit the user's profile across projects while keeping the workspace open.   |
 
@@ -225,11 +225,22 @@ No logo or generated image is uploaded, stored or posted by the app.
 
 ### Embedding the widget
 
-The Display page edits the widget settings next to a live preview that uses
-the same renderer as the embed (`src/components/widgets/`). Underneath is the
-snippet: an iframe of `/embed/<widgetId>` and `public/embed.js`.
+Members can create, rename and switch widgets on Display. The first row in
+the project's `by_project` index is always the original widget because the
+index orders by creation time. It powers the wall and dashboard and cannot
+be deleted. Display opens on that widget and falls back to it if the selected
+widget disappears. The picker shows “Main widget” for an unnamed row, so
+existing projects need no migration. Names are private and unique within a
+project, ignoring case and extra whitespace.
 
-Display defaults to all approvals. Selecting one tag saves `widgets.tagFilter`
+Each widget keeps its own ID through renames. Deleting an additional widget
+retires its embed and API URL after caches refresh. Testimonials are untouched.
+The selected ID keys the form, live preview and install snippets. Pending
+autosaves flush to the widget that was edited when switching. The preview uses
+the embed renderer (`src/components/widgets/`). The snippet pairs an iframe of
+`/embed/<widgetId>` with `public/embed.js`.
+
+New widgets start with all approvals. Selecting one tag saves `widgets.tagFilter`
 separately from appearance settings. A tag with no matches returns no quotes
 until an approval matches or a member clears the filter.
 
@@ -301,7 +312,7 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
 - Caching is only the CDN, from the response's `Cache-Control`: 200s are fresh
   for 60 seconds and then served stale for up to 60 more while one request
   refreshes them, so a change shows within about two minutes. 404s are cached
-  for 60 seconds; a widget exists from the moment its project does.
+  for 60 seconds.
 - The contract is `v1`: fields may be added, but never renamed, removed, or
   given a new meaning. The mapping is the only place that knows both shapes,
   and `src/lib/public-api.test.ts` pins it.
@@ -335,8 +346,6 @@ Revisit one only with a concrete user need.
 - **Cached, not live, on customer sites.** The embed and the API refresh about
   every minute instead of holding a live subscription on every visitor's
   page. The dashboard stays live.
-- **No imports, analytics, or multiple widgets yet.**
-  Each is a feature to add when someone asks, not before.
 
 ## Code layout
 

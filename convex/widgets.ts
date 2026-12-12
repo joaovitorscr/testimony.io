@@ -24,18 +24,65 @@ export const DEFAULT_WIDGET_SETTINGS: typeof vSettings.type = {
   showAvatar: true,
 }
 
-function findWidget(ctx: QueryCtx, projectId: Id<"projects">) {
+/** The project index orders by creation time, so the original widget stays first. */
+function projectWidgets(ctx: QueryCtx, projectId: Id<"projects">) {
   return ctx.db
     .query("widgets")
     .withIndex("by_project", (q) => q.eq("projectId", projectId))
-    .unique()
 }
 
 export const get = query({
   args: { projectId: v.id("projects") },
   handler: async (ctx, { projectId }) => {
     await requireMember(ctx, projectId)
-    return findWidget(ctx, projectId)
+    return projectWidgets(ctx, projectId).first()
+  },
+})
+
+function widgetName(widget: Doc<"widgets">) {
+  return widget.name ?? "Main widget"
+}
+
+export const list = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, { projectId }) => {
+    await requireMember(ctx, projectId)
+    const widgets = await projectWidgets(ctx, projectId).collect()
+    return widgets.map((widget) => ({ ...widget, name: widgetName(widget) }))
+  },
+})
+
+async function validateName(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  name: string,
+  except?: Id<"widgets">
+) {
+  const trimmed = name.trim().replace(/\s+/gu, " ")
+  if (!trimmed || trimmed.length > 50) {
+    throw new ConvexError("Widget name must be between 1 and 50 characters")
+  }
+  for await (const widget of projectWidgets(ctx, projectId)) {
+    if (
+      widget._id !== except &&
+      widgetName(widget).toLowerCase() === trimmed.toLowerCase()
+    ) {
+      throw new ConvexError("That widget name is already in use")
+    }
+  }
+  return trimmed
+}
+
+export const create = mutation({
+  args: { projectId: v.id("projects"), name: v.string() },
+  returns: v.id("widgets"),
+  handler: async (ctx, { projectId, name }) => {
+    await requireMember(ctx, projectId)
+    return ctx.db.insert("widgets", {
+      projectId,
+      name: await validateName(ctx, projectId, name),
+      ...DEFAULT_WIDGET_SETTINGS,
+    })
   },
 })
 
@@ -45,7 +92,36 @@ async function requireWidgetMember(ctx: MutationCtx, widgetId: Id<"widgets">) {
     throw new ConvexError("Widget not found")
   }
   await requireMember(ctx, widget.projectId)
+  return widget
 }
+
+export const rename = mutation({
+  args: { widgetId: v.id("widgets"), name: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { widgetId, name }) => {
+    const widget = await requireWidgetMember(ctx, widgetId)
+    await ctx.db.patch("widgets", widgetId, {
+      name: await validateName(ctx, widget.projectId, name, widgetId),
+    })
+    return null
+  },
+})
+
+export const remove = mutation({
+  args: { widgetId: v.id("widgets") },
+  returns: v.null(),
+  handler: async (ctx, { widgetId }) => {
+    const widget = await requireWidgetMember(ctx, widgetId)
+    const original = await projectWidgets(ctx, widget.projectId).first()
+    if (original?._id === widgetId) {
+      throw new ConvexError(
+        "The widget used by the wall and dashboard can't be deleted"
+      )
+    }
+    await ctx.db.delete("widgets", widgetId)
+    return null
+  },
+})
 
 export const setTagFilter = mutation({
   args: { widgetId: v.id("widgets"), tagFilter: v.union(v.string(), v.null()) },
@@ -107,7 +183,7 @@ export const getWall = query({
     if (project === null) {
       return { status: "not-found" } as const
     }
-    const widget = await findWidget(ctx, project._id)
+    const widget = await projectWidgets(ctx, project._id).first()
     if (widget === null) {
       return { status: "not-found" } as const
     }

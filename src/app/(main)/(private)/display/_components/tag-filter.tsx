@@ -18,16 +18,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { updateCachedWidget } from "@/lib/widget-cache"
 
 export function TagFilter({ widget }: { widget: Doc<"widgets"> }) {
   const { projectId, tagFilter: value } = widget
   const setFilter = useMutation(api.widgets.setTagFilter).withOptimisticUpdate(
-    (store, { tagFilter }) => {
-      store.setQuery(
-        api.widgets.get,
-        { projectId },
-        { ...widget, tagFilter: tagFilter ?? undefined }
-      )
+    (store, { widgetId, tagFilter }) => {
+      updateCachedWidget(store, projectId, widgetId, {
+        tagFilter: tagFilter ?? undefined,
+      })
     }
   )
   async function select(tag: string) {
