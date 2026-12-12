@@ -159,6 +159,13 @@ The examples only replace the overview. Navigation stays in the project named in
    submissions.
 2. `src/app/(main)/(public)/c/[slug]/page.tsx` loads `collect.getForm`: the
    project name and the question to ask, or a "not found" or "paused" page.
+   On Collect, members can turn on **Guided questions** below the main
+   question. They can edit or reset the three starter prompts and save one
+   to three distinct, single-line questions of up to 100 characters each.
+   Saving with the switch off clears `projects.guidedQuestions`, the default
+   for new and existing projects. Only open forms show these optional hints
+   above the single testimonial field. The headline and submission format
+   stay the same.
 3. An optional cropped avatar goes to Convex file storage through an upload
    URL from `collect.generateAvatarUploadUrl`.
 4. `collect.submit` validates the fields (limits shared with the form in

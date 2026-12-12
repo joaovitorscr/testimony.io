@@ -56,7 +56,11 @@ export const getForm = query({
     }
     return {
       status: "ok",
-      project: { name: project.name, prompt: project.prompt },
+      project: {
+        name: project.name,
+        prompt: project.prompt,
+        guidedQuestions: project.guidedQuestions,
+      },
     } as const
   },
 })
