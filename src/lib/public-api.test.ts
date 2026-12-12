@@ -1,6 +1,7 @@
+import type { Id } from "@convex/_generated/dataModel"
 import { describe, expect, test } from "vitest"
 
-import { v1Error, v1Response } from "./public-api"
+import { toV1, v1Error, v1Response } from "./public-api"
 
 const settings = {
   layout: "grid",
@@ -12,6 +13,24 @@ const settings = {
 } as const
 
 describe("public API v1", () => {
+  test("keeps the widget's featured-first order across creation dates", () => {
+    const quotes = [1, 3, 2].map((day) => ({
+      _id: String(day) as Id<"testimonials">,
+      _creationTime: Date.UTC(2026, 0, day),
+      customerName: "Ada",
+      customerTitle: undefined,
+      customerCompany: undefined,
+      rating: undefined,
+      text: "Great.",
+      avatarUrl: null,
+    }))
+    expect(toV1(quotes).testimonials.map((item) => item.id)).toStrictEqual([
+      "1",
+      "3",
+      "2",
+    ])
+  })
+
   test("maps testimonials to the documented fields, with null for blanks", async () => {
     expect.hasAssertions()
     const response = v1Response({

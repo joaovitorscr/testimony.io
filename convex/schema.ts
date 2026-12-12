@@ -54,8 +54,10 @@ export default defineSchema({
     rating: v.optional(v.number()),
     text: v.string(),
     status: vStatus,
+    featured: v.optional(v.literal(true)),
   })
     .index("by_project_and_status", ["projectId", "status"])
+    .index("by_project_status_featured", ["projectId", "status", "featured"])
     .index("by_avatar", ["avatarStorageId"]),
 
   widgets: defineTable({

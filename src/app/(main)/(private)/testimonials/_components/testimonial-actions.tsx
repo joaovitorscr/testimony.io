@@ -2,7 +2,14 @@
 
 import { api } from "@convex/_generated/api"
 import { useMutation } from "convex/react"
-import { ArchiveIcon, CheckIcon, Trash2Icon, UndoIcon } from "lucide-react"
+import {
+  ArchiveIcon,
+  CheckIcon,
+  PinIcon,
+  PinOffIcon,
+  Trash2Icon,
+  UndoIcon,
+} from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -100,8 +107,26 @@ export function TestimonialActions({
   compact?: boolean
   readOnly?: boolean
 }) {
-  const [moving, setMoving] = useState(false)
+  const [busy, setBusy] = useState(false)
   const setStatus = useMutation(api.testimonials.setStatus)
+  const setFeatured = useMutation(api.testimonials.setFeatured)
+
+  const toggleFeatured = async () => {
+    const featured = !testimonial.featured
+    setBusy(true)
+    try {
+      await setFeatured({ id: testimonial._id, featured })
+      toast.success(
+        featured
+          ? "Featured testimonials appear first in your widget and API."
+          : "This testimonial is no longer featured."
+      )
+    } catch {
+      toast.error("Couldn't update the testimonial")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const update = async (status: Status) => {
     try {
@@ -115,7 +140,7 @@ export function TestimonialActions({
 
   const move = async (status: Status) => {
     const previous = testimonial.status
-    setMoving(true)
+    setBusy(true)
     if (await update(status)) {
       toast.success(
         status === "archived" && previous === "pending"
@@ -131,7 +156,7 @@ export function TestimonialActions({
         }
       )
     }
-    setMoving(false)
+    setBusy(false)
   }
 
   const button = (status: Status, label: string, primary = false) => {
@@ -146,7 +171,7 @@ export function TestimonialActions({
         type="button"
         variant={primary ? "default" : "ghost-muted"}
         size={compact ? "xs" : "sm"}
-        disabled={moving || readOnly}
+        disabled={busy || readOnly}
         onClick={() => {
           void move(status)
         }}
@@ -161,7 +186,24 @@ export function TestimonialActions({
     return [button("approved", "Approve", true), button("archived", "Archive")]
   }
   if (testimonial.status === "approved") {
-    return button("archived", "Archive")
+    const Icon = testimonial.featured ? PinOffIcon : PinIcon
+    return (
+      <>
+        <Button
+          type="button"
+          variant="ghost"
+          size={compact ? "xs" : "sm"}
+          disabled={busy || readOnly}
+          onClick={() => {
+            void toggleFeatured()
+          }}
+        >
+          <Icon data-icon="inline-start" />
+          {testimonial.featured ? "Unfeature" : "Feature"}
+        </Button>
+        {button("archived", "Archive")}
+      </>
+    )
   }
   return [
     button("approved", "Approve"),

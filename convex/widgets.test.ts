@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest"
+import { assert, describe, expect, test } from "vitest"
 
 import { api } from "./_generated/api"
 import {
@@ -102,6 +102,73 @@ describe("public widget", () => {
       testimonials: [{ customerName: "First" }, { customerName: "Second" }],
     })
   })
+
+  test.each(["newest", "oldest"] as const)(
+    "features before the cap and keeps %s first in both groups",
+    async (order) => {
+      expect.hasAssertions()
+      const backend = setupBackend()
+      const { owner, projectId, widgetId } = await projectWithWidget(backend)
+      const ids = await backend.run(async (ctx) => {
+        const rows = []
+        for (let i = 0; i < 102; i++) {
+          rows.push(
+            await ctx.db.insert("testimonials", {
+              projectId,
+              customerName: String(i),
+              text: review.text,
+              status: "approved",
+            })
+          )
+        }
+        return rows
+      })
+      await owner.as.mutation(api.widgets.updateSettings, {
+        widgetId,
+        settings: { ...DEFAULT_WIDGET_SETTINGS, order },
+      })
+      for (const id of [ids[0], ids[101]]) {
+        await owner.as.mutation(api.testimonials.setFeatured, {
+          id,
+          featured: true,
+        })
+      }
+
+      const chronological = order === "oldest" ? ids : ids.toReversed()
+      const expected = [
+        chronological[0],
+        chronological[101],
+        ...chronological.slice(1, 99),
+      ]
+      const result = await backend.query(api.widgets.getPublic, { widgetId })
+      assert(result.status === "ok")
+      expect(result.testimonials.map((item) => item._id)).toStrictEqual(
+        expected
+      )
+      await expect(
+        owner.as.query(api.testimonials.listApproved, { projectId, order })
+      ).resolves.toStrictEqual(result.testimonials)
+      await expect(
+        owner.as.query(api.testimonials.listApproved, {
+          projectId,
+          order,
+          snapshot: true,
+        })
+      ).resolves.toStrictEqual(result.testimonials.slice(0, 2))
+
+      await owner.as.mutation(api.testimonials.setFeatured, {
+        id: chronological[101],
+        featured: false,
+      })
+      const unfeatured = await owner.as.query(api.testimonials.listApproved, {
+        projectId,
+        order,
+      })
+      expect(unfeatured.map((item) => item._id)).toStrictEqual(
+        chronological.slice(0, 100)
+      )
+    }
+  )
 
   test("rejects invalid colors and strangers", async () => {
     expect.hasAssertions()
