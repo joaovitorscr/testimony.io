@@ -1,4 +1,5 @@
 import { CollectSettings } from "@/app/(main)/(private)/collect/_components/collect-settings"
+import { ThankYouSettings } from "@/app/(main)/(private)/collect/_components/thank-you-settings"
 import { PageHeading } from "@/components/page-heading"
 
 export default function CollectPage() {
@@ -10,6 +11,7 @@ export default function CollectPage() {
           description="One link for every customer. Share it in emails, your app, or anywhere people already talk to you."
         />
         <CollectSettings />
+        <ThankYouSettings />
       </div>
     </div>
   )
