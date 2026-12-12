@@ -11,6 +11,7 @@ import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { CollectionBrand } from "@/components/collection-brand"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -247,11 +248,13 @@ function DetailField({
 export function TestimonialForm({
   slug,
   projectName,
+  logoUrl,
   prompt,
   guidedQuestions,
 }: {
   slug: string
   projectName: string
+  logoUrl?: string | null
   prompt: string
   guidedQuestions?: string[]
 }) {
@@ -316,9 +319,7 @@ export function TestimonialForm({
   return (
     <div className="overflow-hidden rounded-md border border-border/80 bg-card [overflow-wrap:anywhere]">
       <header className="flex flex-col gap-1.5 border-b border-border px-6 py-6 sm:px-8">
-        <p className="font-mono text-label font-medium tracking-label text-muted-foreground uppercase">
-          {projectName}
-        </p>
+        <CollectionBrand name={projectName} logoUrl={logoUrl} />
         <h1
           dir="auto"
           className="font-display text-title leading-title font-normal tracking-headline text-balance"
@@ -399,7 +400,11 @@ export function TestimonialForm({
             By sending, you let {projectName} show your words, name, and details
             on their website.
           </p>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
+          <Button
+            data-collection-submit=""
+            type="submit"
+            disabled={form.formState.isSubmitting}
+          >
             <span className="grid">
               <span
                 className={cn(

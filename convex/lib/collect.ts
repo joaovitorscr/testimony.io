@@ -2,6 +2,9 @@ import type { ObjectType } from "convex/values"
 
 import type { submissionFields } from "../schema"
 
+export const HEX_COLOR = /^#[\da-f]{6}$/iu
+export const LOGO_SIZE = 320
+
 /** Field lengths the collection form accepts, after trimming. */
 export const COLLECT_LIMITS = {
   name: { max: 100 },

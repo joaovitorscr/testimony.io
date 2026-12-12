@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as branding from "../branding.js";
 import type * as collect from "../collect.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_collect from "../lib/collect.js";
@@ -27,6 +28,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  branding: typeof branding;
   collect: typeof collect;
   "lib/access": typeof lib_access;
   "lib/collect": typeof lib_collect;
