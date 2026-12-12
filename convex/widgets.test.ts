@@ -535,3 +535,167 @@ describe("widget tag filter", () => {
     ).resolves.toMatchObject({ testimonials: [] })
   })
 })
+
+describe("project widgets", () => {
+  test("members can manage a second widget without changing existing links or the wall", async () => {
+    const backend = setupBackend()
+    const { owner, projectId, widgetId } = await projectWithWidget(backend)
+    const member = await signInAs(backend)
+    const quote = await backend.run(async (ctx) => {
+      await ctx.db.insert("members", {
+        projectId,
+        userId: member.userId,
+        role: "member",
+      })
+      return ctx.db.insert("testimonials", {
+        projectId,
+        status: "approved",
+        customerName: review.customerName,
+        text: review.text,
+      })
+    })
+    await owner.as.mutation(api.testimonials.setTags, {
+      id: quote,
+      tags: ["home"],
+    })
+    await owner.as.mutation(api.widgets.setTagFilter, {
+      widgetId,
+      tagFilter: "home",
+    })
+    const original = await backend.query(api.widgets.getPublic, { widgetId })
+    expect(original).toMatchObject({ testimonials: [{ _id: quote }] })
+    const list = () => owner.as.query(api.widgets.list, { projectId })
+    expect(only(await list())).toMatchObject({
+      _id: widgetId,
+      name: "Main widget",
+    })
+
+    const second = await member.as.mutation(api.widgets.create, {
+      projectId,
+      name: "  Pricing   page ",
+    })
+    expect(await list()).toMatchObject([
+      { _id: widgetId, tagFilter: "home" },
+      { _id: second, name: "Pricing page", ...DEFAULT_WIDGET_SETTINGS },
+    ])
+    await expect(
+      backend.query(api.widgets.getPublic, { widgetId: second })
+    ).resolves.toStrictEqual(original)
+    const settings = {
+      ...DEFAULT_WIDGET_SETTINGS,
+      theme: "dark",
+      layout: "list",
+    } as const
+    await member.as.mutation(api.widgets.setTagFilter, {
+      widgetId: second,
+      tagFilter: "pricing",
+    })
+    await member.as.mutation(api.widgets.rename, {
+      widgetId: second,
+      name: "Plans",
+    })
+    await member.as.mutation(api.widgets.updateSettings, {
+      widgetId: second,
+      settings,
+    })
+    await member.as.mutation(api.widgets.rename, { widgetId, name: "Website" })
+    await expect(
+      backend.query(api.widgets.getPublic, { widgetId: second })
+    ).resolves.toStrictEqual({
+      status: "ok",
+      settings,
+      testimonials: [],
+    })
+    expect(await list()).toMatchObject([
+      { _id: widgetId, name: "Website", tagFilter: "home" },
+      { _id: second, name: "Plans", tagFilter: "pricing" },
+    ])
+    await expect(
+      owner.as.query(api.widgets.get, { projectId })
+    ).resolves.toMatchObject({
+      _id: widgetId,
+      tagFilter: "home",
+      ...DEFAULT_WIDGET_SETTINGS,
+    })
+    await expect(
+      backend.query(api.widgets.getWall, { slug: "acme" })
+    ).resolves.toStrictEqual({
+      projectName: "Acme",
+      ...original,
+    })
+    await expect(
+      member.as.mutation(api.widgets.remove, { widgetId })
+    ).rejects.toThrow("can't be deleted")
+    await member.as.mutation(api.widgets.remove, { widgetId: second })
+    await expect(
+      backend.query(api.widgets.getPublic, { widgetId: second })
+    ).resolves.toStrictEqual({ status: "not-found" })
+    await expect(
+      member.as.mutation(api.widgets.updateSettings, {
+        widgetId: second,
+        settings,
+      })
+    ).rejects.toThrow("Widget not found")
+    expect(only(await list())._id).toBe(widgetId)
+    await expect(
+      backend.query(api.widgets.getPublic, { widgetId })
+    ).resolves.toStrictEqual(original)
+  })
+
+  test("blocks access from other projects even with a public widget ID", async () => {
+    const backend = setupBackend()
+    const { owner, projectId } = await acmeProject(backend)
+    const other = await signInAs(backend)
+    const otherId = await other.as.mutation(api.projects.create, {
+      name: "Other",
+      slug: "other",
+    })
+    const widgetId = await owner.as.mutation(api.widgets.create, {
+      projectId,
+      name: "Pricing",
+    })
+    await expect(
+      backend.query(api.widgets.list, { projectId })
+    ).rejects.toThrow("Not signed in")
+    await expect(
+      other.as.query(api.widgets.list, { projectId })
+    ).rejects.toThrow("Project not found")
+    await expect(
+      other.as.mutation(api.widgets.create, { projectId, name: "Pricing" })
+    ).rejects.toThrow("Project not found")
+    await expect(
+      other.as.mutation(api.widgets.rename, { widgetId, name: "Homepage" })
+    ).rejects.toThrow("Project not found")
+    await expect(
+      other.as.mutation(api.widgets.remove, { widgetId })
+    ).rejects.toThrow("Project not found")
+    await other.as.mutation(api.widgets.create, {
+      projectId: otherId,
+      name: "Pricing",
+    })
+    const widgets = await other.as.query(api.widgets.list, {
+      projectId: otherId,
+    })
+    expect(widgets.map((widget) => widget.projectId)).toStrictEqual([
+      otherId,
+      otherId,
+    ])
+  })
+
+  test("rejects blank, oversized and ambiguous names including the unnamed default", async () => {
+    const backend = setupBackend()
+    const { owner, projectId, widgetId } = await projectWithWidget(backend)
+    const create = (name: string) =>
+      owner.as.mutation(api.widgets.create, { projectId, name })
+    await expect(create(" ")).rejects.toThrow("between 1 and 50")
+    await expect(create("x".repeat(51))).rejects.toThrow("between 1 and 50")
+    await expect(create("MAIN widget")).rejects.toThrow("already in use")
+    await create("Pricing page")
+    await expect(
+      owner.as.mutation(api.widgets.rename, {
+        widgetId,
+        name: " pricing  PAGE ",
+      })
+    ).rejects.toThrow("already in use")
+  })
+})

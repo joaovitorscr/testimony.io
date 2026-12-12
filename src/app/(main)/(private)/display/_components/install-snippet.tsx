@@ -14,9 +14,9 @@ function embedSnippet(appUrl: string, widgetId: string) {
 }
 
 /** A server-side fetch of the public API, for rendering with the site's own markup. */
-function apiSnippet(appUrl: string, widgetId: string) {
+function apiSnippet(url: string) {
   return `// On your server, e.g. in a Next.js Server Component
-const res = await fetch("${appUrl}/api/v1/widgets/${widgetId}", {
+const res = await fetch("${url}", {
   next: { revalidate: 60 },
 });
 if (!res.ok) throw new Error(\`Testimonials: \${res.status}\`);
@@ -68,6 +68,7 @@ function CodeBlock({
 
 export function InstallSnippet({ widgetId }: { widgetId: string }) {
   const appUrl = env.NEXT_PUBLIC_APP_URL
+  const apiUrl = `${appUrl}/api/v1/widgets/${widgetId}`
 
   return (
     <section className="rounded-lg border border-border bg-card shadow-2xs">
@@ -122,8 +123,9 @@ export function InstallSnippet({ widgetId }: { widgetId: string }) {
                 page&apos;s HTML, where search engines see them. Up to 100, in
                 the order set above. Changes show within a few minutes.
               </p>
+              <CodeBlock code={apiUrl} label="API URL" filename="GET" />
               <CodeBlock
-                code={apiSnippet(appUrl, widgetId)}
+                code={apiSnippet(apiUrl)}
                 label="API example"
                 filename="page.tsx"
               />

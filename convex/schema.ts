@@ -90,6 +90,7 @@ export default defineSchema({
 
   widgets: defineTable({
     projectId: v.id("projects"),
+    name: v.optional(v.string()),
     ...widgetSettingsFields,
     tagFilter: v.optional(v.string()),
   }).index("by_project", ["projectId"]),

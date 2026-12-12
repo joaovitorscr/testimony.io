@@ -1,7 +1,7 @@
 "use client"
 
 import { api } from "@convex/_generated/api"
-import type { Doc } from "@convex/_generated/dataModel"
+import type { Doc, Id } from "@convex/_generated/dataModel"
 import { useMutation } from "convex/react"
 import {
   ArrowDownIcon,
@@ -18,6 +18,7 @@ import { toast } from "sonner"
 import { useDebouncedCallback } from "use-debounce"
 
 import type { WidgetSettings } from "@/components/widgets/types"
+import { updateCachedWidget } from "@/lib/widget-cache"
 
 import { TagFilter } from "./tag-filter"
 import {
@@ -111,26 +112,32 @@ export function WidgetConfigurator({
   widget: Doc<"widgets">
   form: UseFormReturn<WidgetSettings>
 }) {
-  const widgetId = widget._id
-  const updateSettings = useMutation(api.widgets.updateSettings)
+  const updateSettings = useMutation(
+    api.widgets.updateSettings
+  ).withOptimisticUpdate((store, { widgetId, settings }) => {
+    updateCachedWidget(store, widget.projectId, widgetId, settings)
+  })
 
-  const save = useDebouncedCallback(async (settings: WidgetSettings) => {
-    try {
-      await updateSettings({ widgetId, settings })
-    } catch {
-      toast.error("Couldn't save the widget settings")
-    }
-  }, 500)
+  const save = useDebouncedCallback(
+    async (widgetId: Id<"widgets">, settings: WidgetSettings) => {
+      try {
+        await updateSettings({ widgetId, settings })
+      } catch {
+        toast.error("Couldn't save the widget settings")
+      }
+    },
+    500
+  )
 
   useEffect(
     () =>
       form.subscribe({
         formState: { values: true },
         callback: ({ values }) => {
-          void save(values)
+          void save(widget._id, values)
         },
       }),
-    [form, save]
+    [form, save, widget._id]
   )
 
   useEffect(
@@ -154,7 +161,7 @@ export function WidgetConfigurator({
 
       <SettingsSection
         title="Testimonials"
-        description="Matching featured quotes come first on your wall, widget and API."
+        description="Matching featured quotes appear first."
       >
         <TagFilter widget={widget} />
         <ChoiceField
