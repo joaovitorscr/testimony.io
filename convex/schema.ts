@@ -10,6 +10,14 @@ export const vStatus = v.union(
   v.literal("archived")
 )
 
+export const submissionFields = {
+  customerName: v.string(),
+  customerCompany: v.optional(v.string()),
+  customerTitle: v.optional(v.string()),
+  rating: v.optional(v.number()),
+  text: v.string(),
+}
+
 export const widgetSettingsFields = {
   layout: v.union(v.literal("list"), v.literal("grid")),
   order: v.union(v.literal("newest"), v.literal("oldest")),
@@ -47,12 +55,14 @@ export default defineSchema({
 
   testimonials: defineTable({
     projectId: v.id("projects"),
-    customerName: v.string(),
-    customerCompany: v.optional(v.string()),
-    customerTitle: v.optional(v.string()),
+    ...submissionFields,
     avatarStorageId: v.optional(v.id("_storage")),
-    rating: v.optional(v.number()),
-    text: v.string(),
+    manualEntry: v.optional(
+      v.object({
+        source: v.optional(v.string()),
+        permissionConfirmedBy: v.id("users"),
+      })
+    ),
     status: vStatus,
     featured: v.optional(v.literal(true)),
   })

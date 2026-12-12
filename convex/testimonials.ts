@@ -3,12 +3,68 @@ import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
-import { requireMember } from "./lib/access";
-import { vStatus } from "./schema";
+import { requireMember, trimToOptional } from "./lib/access";
+import { COLLECT_LIMITS } from "./lib/collect";
+import { submissionFields, vStatus } from "./schema";
 
 export const experimental_reuseContext = true;
 
 const PUBLIC_LIMIT = 100;
+const submission = v.object(submissionFields);
+
+export function pendingSubmission(args: typeof submission.type) {
+  const customerName = args.customerName.trim();
+  const text = args.text.trim();
+  const { name, text: textLimits, detail } = COLLECT_LIMITS;
+  if (customerName.length === 0 || customerName.length > name.max) {
+    throw new ConvexError("Please enter a name");
+  }
+  if (text.length < textLimits.min || text.length > textLimits.max) {
+    throw new ConvexError(
+      `Testimonial must be between ${textLimits.min} and ${textLimits.max} characters`,
+    );
+  }
+  if (
+    args.rating !== undefined &&
+    (!Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5)
+  ) {
+    throw new ConvexError("Rating must be between 1 and 5");
+  }
+  return {
+    customerName,
+    customerCompany: trimToOptional(args.customerCompany, detail.max),
+    customerTitle: trimToOptional(args.customerTitle, detail.max),
+    rating: args.rating,
+    text,
+    status: "pending" as const,
+  };
+}
+
+export const addManual = mutation({
+  args: {
+    projectId: v.id("projects"),
+    ...submissionFields,
+    source: v.optional(v.string()),
+    permissionConfirmed: v.boolean(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { userId } = await requireMember(ctx, args.projectId);
+    if (!args.permissionConfirmed) {
+      throw new ConvexError("Confirm you have permission to publish this testimonial");
+    }
+    const source = args.source?.trim() || undefined;
+    if (source && source.length > COLLECT_LIMITS.source.max) {
+      throw new ConvexError(`Source must be at most ${COLLECT_LIMITS.source.max} characters`);
+    }
+    await ctx.db.insert("testimonials", {
+      projectId: args.projectId,
+      ...pendingSubmission(args),
+      manualEntry: { source, permissionConfirmedBy: userId },
+    });
+    return null;
+  },
+});
 
 export async function withAvatarUrl(ctx: QueryCtx, testimonial: Doc<"testimonials">) {
   return {
