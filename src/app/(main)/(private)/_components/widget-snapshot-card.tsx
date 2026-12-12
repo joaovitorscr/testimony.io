@@ -24,8 +24,7 @@ export function WidgetSnapshotCard({
   cap: number
 }) {
   const { basePath } = useProject()
-  const previewQuotes = approved.slice(0, 2)
-  const hasPreviewQuotes = widget !== null && previewQuotes.length > 0
+  const hasPreviewQuotes = widget !== null && approved.length > 0
   const isDarkSurface = useWidgetSurface(widget?.theme) === "dark"
   const settingsLabel = widget
     ? `${widget.layout} · ${widget.theme}`
@@ -63,7 +62,7 @@ export function WidgetSnapshotCard({
             >
               {hasPreviewQuotes ? (
                 <TestimonialWidget
-                  testimonials={previewQuotes}
+                  testimonials={approved}
                   settings={{
                     layout: widget.layout,
                     order: widget.order,

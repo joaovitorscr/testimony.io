@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
+  resolve: { tsconfigPaths: true },
   plugins: [
     {
       name: "wasm-module",

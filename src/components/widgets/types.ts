@@ -15,3 +15,8 @@ export type WidgetTestimonial = Omit<
 > & {
   _id: string
 }
+
+export type WidgetProps = {
+  testimonials: WidgetTestimonial[]
+  settings: WidgetSettings
+}

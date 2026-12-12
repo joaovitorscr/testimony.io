@@ -6,9 +6,13 @@ import { useMutation } from "convex/react"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  Columns3Icon,
+  GalleryHorizontalIcon,
   LayoutGridIcon,
   ListIcon,
   MoonIcon,
+  QuoteIcon,
+  StarIcon,
   SunIcon,
   SunMoonIcon,
 } from "lucide-react"
@@ -31,7 +35,7 @@ import {
   ThemePresets,
 } from "./widget-fields"
 
-const layoutOptions: ChoiceOption[] = [
+const layoutOptions = [
   {
     id: "grid",
     title: "Grid",
@@ -44,7 +48,31 @@ const layoutOptions: ChoiceOption[] = [
     description: "One card per row.",
     icon: ListIcon,
   },
-]
+  {
+    id: "carousel",
+    title: "Carousel",
+    description: "Visitors step through quotes.",
+    icon: GalleryHorizontalIcon,
+  },
+  {
+    id: "single",
+    title: "Single quote",
+    description: "Only the first matching quote.",
+    icon: QuoteIcon,
+  },
+  {
+    id: "masonry",
+    title: "Masonry",
+    description: "Cards stack in columns.",
+    icon: Columns3Icon,
+  },
+  {
+    id: "badge",
+    title: "Rating badge",
+    description: "Average and rating count.",
+    icon: StarIcon,
+  },
+] satisfies (ChoiceOption & { id: WidgetSettings["layout"] })[]
 
 const orderOptions: ChoiceOption[] = [
   {
@@ -148,9 +176,9 @@ export function WidgetConfigurator({
   )
 
   const { control } = form
-  const [theme, accentColor] = useWatch({
+  const [theme, accentColor, layout] = useWatch({
     control,
-    name: ["theme", "accentColor"],
+    name: ["theme", "accentColor", "layout"],
   })
 
   return (
@@ -170,6 +198,12 @@ export function WidgetConfigurator({
           legend="Layout"
           options={layoutOptions}
         />
+        {layout === "badge" && (
+          <p className="text-compact text-muted-foreground">
+            Only rated quotes count toward the average. If ratings are hidden or
+            unavailable, the badge shows the number of matching testimonials.
+          </p>
+        )}
         <ChoiceField
           control={control}
           name="order"
