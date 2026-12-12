@@ -208,6 +208,21 @@ and featured priority. Changes to the quote and its tag assignments happen
 in the same transaction. The member-only tag picker skips duplicates by
 seeking past each distinct tag in the project index.
 
+### Downloading a social image
+
+Members can open **Create image** on an approved card in Testimonials.
+The collection form covers website use. Download requires a separate
+confirmation of social sharing permission each time the editor opens.
+The confirmation is local to the dialog.
+
+The browser exports the preview canvas as a square (1080 × 1080), portrait
+(1080 × 1350) or landscape (1200 × 630) PNG. It draws the quote, customer
+name, role and company, optional photo and a local logo or the project name.
+An unreadable logo falls back to the name. An unavailable photo is omitted.
+The renderer wraps and scales the full text and blocks download if it still
+cannot fit. Tags, private sources and other review data stay off the canvas.
+No logo or generated image is uploaded, stored or posted by the app.
+
 ### Embedding the widget
 
 The Display page edits the widget settings next to a live preview that uses
