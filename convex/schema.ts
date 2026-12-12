@@ -50,6 +50,7 @@ export default defineSchema({
     ownerId: v.id("users"),
     isCollecting: v.boolean(),
     submissionEmails: v.optional(v.boolean()),
+    guidedQuestions: v.optional(v.array(v.string())),
     prompt: v.optional(v.string()),
   }).index("by_slug", ["slug"]),
 

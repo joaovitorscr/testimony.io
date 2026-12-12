@@ -42,6 +42,7 @@ export default async function CollectionPage({ params }: Props) {
           slug={slug}
           projectName={name}
           prompt={prompt ?? DEFAULT_PROMPT}
+          guidedQuestions={form.project.guidedQuestions}
         />
       </div>
     </main>

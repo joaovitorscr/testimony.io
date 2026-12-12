@@ -130,7 +130,31 @@ function ThankYou({
   )
 }
 
-function TextField({ control }: { control: Control }) {
+function GuidedQuestions({ questions }: { questions: string[] }) {
+  return (
+    <div
+      id="guided-questions"
+      className="text-sm/relaxed text-muted-foreground"
+    >
+      <p>Ideas to get you started (optional)</p>
+      <ul className="list-disc ps-5">
+        {questions.map((question) => (
+          <li key={question} dir="auto">
+            {question}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function TextField({
+  control,
+  guidedQuestions,
+}: {
+  control: Control
+  guidedQuestions?: string[]
+}) {
   return (
     <Controller
       name="text"
@@ -150,14 +174,21 @@ function TextField({ control }: { control: Control }) {
               {formatCharacterCount(field.value.length, text.max)}
             </span>
           </div>
+          {guidedQuestions && <GuidedQuestions questions={guidedQuestions} />}
           <Textarea
             {...field}
             id="text"
             rows={5}
             maxLength={text.max}
-            aria-describedby={`${field.name}-error`}
+            aria-describedby={
+              guidedQuestions ? "guided-questions text-error" : "text-error"
+            }
             aria-invalid={fieldState.invalid}
-            placeholder="What did it help you do? What would you tell a friend?"
+            placeholder={
+              guidedQuestions
+                ? "Share your experience in your own words."
+                : "What did it help you do? What would you tell a friend?"
+            }
             className="min-h-32"
           />
           <div className="field-message" id={`${field.name}-error`}>
@@ -217,10 +248,12 @@ export function TestimonialForm({
   slug,
   projectName,
   prompt,
+  guidedQuestions,
 }: {
   slug: string
   projectName: string
   prompt: string
+  guidedQuestions?: string[]
 }) {
   const submitTestimonial = useMutation(api.collect.submit)
   const generateAvatarUploadUrl = useMutation(
@@ -317,7 +350,10 @@ export function TestimonialForm({
                 />
               )}
             />
-            <TextField control={form.control} />
+            <TextField
+              control={form.control}
+              guidedQuestions={guidedQuestions}
+            />
           </FieldGroup>
         </div>
 
