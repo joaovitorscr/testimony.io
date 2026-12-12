@@ -23,7 +23,9 @@ describe("public API v1", () => {
       rating: undefined,
       text: "Great.",
       avatarUrl: null,
+      videoUrl: day === 1 ? "https://test.convex.site/video?id=1" : undefined,
     }))
+    expect(toV1(quotes).testimonials[0].videoUrl).toBe(quotes[0].videoUrl)
     expect(toV1(quotes).testimonials.map((item) => item.id)).toStrictEqual([
       "1",
       "3",
@@ -63,6 +65,7 @@ describe("public API v1", () => {
           company: "Acme",
           rating: null,
           avatarUrl: null,
+          videoUrl: null,
           createdAt: "2026-01-02T00:00:00.000Z",
         },
       ],

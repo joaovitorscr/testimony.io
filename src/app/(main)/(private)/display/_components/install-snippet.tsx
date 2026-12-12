@@ -18,7 +18,7 @@ const res = await fetch("${url}", {
 });
 if (!res.ok) throw new Error(\`Testimonials: \${res.status}\`);
 const { testimonials } = await res.json();
-// [{ id, text, name, title, company, rating, avatarUrl, createdAt }]`
+// [{ id, text, name, title, company, rating, avatarUrl, videoUrl, createdAt }]`
 }
 
 export function InstallSnippet({ widgetId }: { widgetId: string }) {

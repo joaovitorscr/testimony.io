@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils"
 import { AvatarPicker } from "./avatar-picker"
 import { RatingField } from "./rating-field"
 import { uploadAvatar } from "./upload-avatar"
+import { VideoPicker, type VideoChoice } from "./video-picker"
 
 const { name, detail, text } = COLLECT_LIMITS
 
@@ -251,12 +252,14 @@ export function TestimonialForm({
   slug,
   projectName,
   logoUrl,
+  allowVideo,
   prompt,
   guidedQuestions,
 }: {
   slug: string
   projectName: string
   logoUrl?: string | null
+  allowVideo?: boolean
   prompt: string
   guidedQuestions?: string[]
 }) {
@@ -265,6 +268,7 @@ export function TestimonialForm({
     api.collect.generateAvatarUploadUrl
   )
   const [submitted, setSubmitted] = useState<Receipt | null>(null)
+  const [video, setVideo] = useState<VideoChoice>(null)
   const [avatarDataUrl, setAvatarDataUrl] = useState("")
 
   const form = useForm<Values>({
@@ -280,6 +284,7 @@ export function TestimonialForm({
   })
 
   const onSubmit = async (values: Values) => {
+    if (video && (video === "busy" || !video.permission)) return
     try {
       const avatarStorageId =
         avatarDataUrl === ""
@@ -296,8 +301,16 @@ export function TestimonialForm({
         customerTitle: optional(values.customerTitle),
         customerCompany: optional(values.customerCompany),
         avatarStorageId,
+        video: video
+          ? {
+              bytes: await video.file.arrayBuffer(),
+              type: video.file.type,
+              permission: true,
+            }
+          : undefined,
         honeypot: optional(values.honeypot),
       })
+      setVideo(null)
       setSubmitted({ values, settings })
     } catch (error) {
       toast.error(
@@ -357,6 +370,14 @@ export function TestimonialForm({
               control={form.control}
               guidedQuestions={guidedQuestions}
             />
+            {allowVideo && (
+              <VideoPicker
+                value={video}
+                onChange={setVideo}
+                projectName={projectName}
+                disabled={form.formState.isSubmitting}
+              />
+            )}
           </FieldGroup>
         </div>
 
@@ -405,7 +426,11 @@ export function TestimonialForm({
           <Button
             data-collection-submit=""
             type="submit"
-            disabled={form.formState.isSubmitting}
+            disabled={
+              form.formState.isSubmitting ||
+              video === "busy" ||
+              (video !== null && !video.permission)
+            }
           >
             <span className="grid">
               <span

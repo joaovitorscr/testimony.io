@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as branding from "../branding.js";
 import type * as collect from "../collect.js";
+import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_analytics from "../lib/analytics.js";
 import type * as lib_collect from "../lib/collect.js";
@@ -19,6 +20,7 @@ import type * as lib_delivery from "../lib/delivery.js";
 import type * as lib_sheetUrl from "../lib/sheetUrl.js";
 import type * as lib_slug from "../lib/slug.js";
 import type * as lib_thankYou from "../lib/thankYou.js";
+import type * as lib_video from "../lib/video.js";
 import type * as permissionRequests from "../permissionRequests.js";
 import type * as projects from "../projects.js";
 import type * as sheetFeed from "../sheetFeed.js";
@@ -40,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   branding: typeof branding;
   collect: typeof collect;
+  http: typeof http;
   "lib/access": typeof lib_access;
   "lib/analytics": typeof lib_analytics;
   "lib/collect": typeof lib_collect;
@@ -48,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   "lib/sheetUrl": typeof lib_sheetUrl;
   "lib/slug": typeof lib_slug;
   "lib/thankYou": typeof lib_thankYou;
+  "lib/video": typeof lib_video;
   permissionRequests: typeof permissionRequests;
   projects: typeof projects;
   sheetFeed: typeof sheetFeed;

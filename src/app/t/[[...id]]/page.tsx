@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { cache } from "react"
 
 import { RatingStars } from "@/components/rating-stars"
+import { TestimonialVideo } from "@/components/testimonial-video"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getInitials } from "@/lib/format"
 
@@ -51,6 +52,12 @@ export default async function TestimonialPage({
           )}
         </header>
         <figure className="flex flex-col gap-8 sm:gap-10">
+          {testimonial.videoUrl && (
+            <TestimonialVideo
+              src={testimonial.videoUrl}
+              name={testimonial.customerName}
+            />
+          )}
           <blockquote
             dir="auto"
             className="font-serif text-title leading-quote tracking-snug text-pretty whitespace-pre-line sm:text-headline-lg"
