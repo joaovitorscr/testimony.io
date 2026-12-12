@@ -20,14 +20,16 @@ const SECTIONS: Partial<Record<string, string>> = {
 export function PageHeader() {
   const segment = useSelectedLayoutSegment()
   const { project, basePath } = useProject()
-  const { isMobile, state } = useSidebar()
+  const { state } = useSidebar()
   const section = SECTIONS[segment ?? ""]
-  const showTrigger = isMobile || state === "collapsed"
 
   return (
     <header className="flex h-12 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-3 lg:px-4">
       <div className="flex min-w-0 items-center gap-2 text-compact">
-        {showTrigger && <SidebarTrigger aria-label="Expand sidebar" />}
+        <SidebarTrigger
+          aria-label="Expand sidebar"
+          className={state === "expanded" ? "md:hidden" : undefined}
+        />
         <Link
           href={basePath}
           title={project.name}

@@ -1,6 +1,7 @@
 "use client"
 
 import { Camera, UserIcon } from "lucide-react"
+import dynamic from "next/dynamic"
 import { type ChangeEvent, useRef, useState } from "react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -13,11 +14,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
-import {
-  ImageCrop,
-  ImageCropApply,
-  ImageCropContent,
-} from "@/components/ui/image-crop"
+import { Skeleton } from "@/components/ui/skeleton"
+
+const loadAvatarCrop = () => import("./avatar-crop")
+const AvatarCrop = dynamic(loadAvatarCrop, {
+  loading: () => <Skeleton className="h-[min(40dvh,277px)] w-full" />,
+})
 
 /** Optional profile picture: pick a file, crop it to a circle, keep a data URL. */
 export function AvatarPicker({
@@ -28,7 +30,6 @@ export function AvatarPicker({
   onChange: (dataUrl: string) => void
 }) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [cropKey, setCropKey] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -67,7 +68,10 @@ export function AvatarPicker({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            fileInputRef.current?.click()
+            void loadAvatarCrop()
+          }}
         >
           <Camera data-icon="inline-start" />
           {value === "" ? "Upload" : "Change"}
@@ -100,42 +104,14 @@ export function AvatarPicker({
           </DialogHeader>
 
           {selectedFile !== null && (
-            <ImageCrop
-              key={cropKey}
-              aspect={1}
-              circularCrop
+            <AvatarCrop
               file={selectedFile}
-              maxImageSize={2 * 1024 * 1024}
+              onCancel={closeDialog}
               onCrop={(dataUrl) => {
                 onChange(dataUrl)
                 closeDialog()
               }}
-            >
-              <div className="flex justify-center py-4">
-                <ImageCropContent className="[&_img]:max-h-[min(40dvh,277px)] [&_img]:w-auto [&_img]:object-contain" />
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCropKey((key) => key + 1)}
-                >
-                  Reset
-                </Button>
-                <Button
-                  onClick={closeDialog}
-                  size="sm"
-                  type="button"
-                  variant="secondary"
-                >
-                  Cancel
-                </Button>
-                <ImageCropApply asChild>
-                  <Button size="sm">Apply</Button>
-                </ImageCropApply>
-              </div>
-            </ImageCrop>
+            />
           )}
         </DialogContent>
       </Dialog>

@@ -3,7 +3,7 @@
 import { api } from "@convex/_generated/api"
 import type { Doc } from "@convex/_generated/dataModel"
 import { DEFAULT_PROMPT } from "@convex/lib/collect"
-import { usePaginatedQuery, useQuery } from "convex/react"
+import { useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { ArrowRightIcon } from "lucide-react"
 import type { Route } from "next"
@@ -121,7 +121,7 @@ function MetricsStrip({
   rating,
 }: {
   counts: Counts
-  rating: RatingSummary | null
+  rating: RatingSummary | null | undefined
 }) {
   const { project, basePath } = useProject()
   const isApprovedCapped = counts.approved >= counts.cap
@@ -159,7 +159,9 @@ function MetricsStrip({
         href={`${basePath}/testimonials?status=approved`}
         label="Avg. rating"
         value={
-          rating === null ? (
+          rating === undefined ? (
+            <Skeleton className="h-[1em] w-16" />
+          ) : rating === null ? (
             "—"
           ) : (
             <>
@@ -169,7 +171,7 @@ function MetricsStrip({
           )
         }
         detail={
-          rating === null
+          !rating
             ? "From approved ratings"
             : `Across ${isApprovedCapped ? "latest " : ""}${formatNumber(rating.count)} rated ${rating.count === 1 ? "quote" : "quotes"}`
         }
@@ -447,19 +449,24 @@ export function DashboardContent({
   approved,
   widget,
   recentPending,
-  snapshot = approved,
+  oldest,
   readOnly = false,
 }: {
   readOnly?: boolean
-  snapshot?: ApprovedTestimonial[]
+  oldest?: ApprovedTestimonial[]
   counts: Counts
-  approved: ApprovedTestimonial[]
-  widget: Doc<"widgets"> | null
-  recentPending: Testimonial[]
+  approved: ApprovedTestimonial[] | undefined
+  widget: Doc<"widgets"> | null | undefined
+  recentPending: Testimonial[] | undefined
 }) {
   const total = counts.pending + counts.approved + counts.archived
-  const rating = computeRating(approved)
-  const recentApproved = approved.slice(0, 3)
+  const rating = approved && computeRating(approved)
+  const preview =
+    widget?.order !== "oldest"
+      ? approved
+      : counts.approved < counts.cap
+        ? approved?.slice(-2).reverse()
+        : oldest
 
   return (
     <div className="flex flex-col gap-6">
@@ -471,14 +478,18 @@ export function DashboardContent({
             <GetStartedCard />
           ) : (
             <>
-              <PendingQueueCard
-                readOnly={readOnly}
-                pending={recentPending.slice(0, 4)}
-                totalPending={counts.pending}
-                cap={counts.cap}
-              />
-              {recentApproved.length > 0 && (
-                <ApprovedQuotesCard approved={recentApproved} />
+              {recentPending ? (
+                <PendingQueueCard
+                  readOnly={readOnly}
+                  pending={recentPending.slice(0, 4)}
+                  totalPending={counts.pending}
+                  cap={counts.cap}
+                />
+              ) : (
+                <Skeleton className="h-72 w-full" />
+              )}
+              {approved && approved.length > 0 && (
+                <ApprovedQuotesCard approved={approved.slice(0, 3)} />
               )}
             </>
           )}
@@ -486,12 +497,16 @@ export function DashboardContent({
 
         <div className="flex min-w-0 flex-col gap-6">
           {total > 0 && <ShareLinkCard />}
-          <WidgetSnapshotCard
-            widget={widget}
-            approved={snapshot}
-            approvedCount={counts.approved}
-            cap={counts.cap}
-          />
+          {widget === undefined || preview === undefined ? (
+            <Skeleton className="h-72 w-full" />
+          ) : (
+            <WidgetSnapshotCard
+              widget={widget}
+              approved={preview}
+              approvedCount={counts.approved}
+              cap={counts.cap}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -508,23 +523,17 @@ function LiveDashboardOverview() {
   const widget = useQuery(api.widgets.get, { projectId: project._id })
   const oldest = useQuery(
     api.testimonials.listApproved,
-    widget?.order === "oldest"
+    widget?.order === "oldest" && counts && counts.approved >= counts.cap
       ? { projectId: project._id, order: "oldest" }
       : "skip"
   )
-  const { results: recentPending, status: pendingStatus } = usePaginatedQuery(
-    api.testimonials.list,
-    { projectId: project._id, status: "pending" },
-    { initialNumItems: 4 }
-  )
+  const pending = useQuery(api.testimonials.list, {
+    projectId: project._id,
+    status: "pending",
+    paginationOpts: { numItems: 4, cursor: null },
+  })
 
-  if (
-    counts === undefined ||
-    approved === undefined ||
-    widget === undefined ||
-    (widget?.order === "oldest" && oldest === undefined) ||
-    pendingStatus === "LoadingFirstPage"
-  ) {
+  if (counts === undefined) {
     return <DashboardSkeleton />
   }
 
@@ -533,8 +542,8 @@ function LiveDashboardOverview() {
       counts={counts}
       approved={approved}
       widget={widget}
-      recentPending={recentPending}
-      snapshot={oldest}
+      recentPending={pending?.page}
+      oldest={oldest}
     />
   )
 }

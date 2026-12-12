@@ -80,11 +80,15 @@ URL and the public collection link stable.
 | Settings     | `/projects/<slug>/settings`             | View project details. Owners can rename the project without changing its URLs. |
 | Account      | `/projects/<slug>/account`              | Edit the user's profile across projects while keeping the workspace open.    |
 
+The shared projects layout fetches memberships with the request's Convex token
+for the first render. The live membership query takes over when it resolves.
 The project switcher links directly to each dashboard. Switching also saves
 the default project for future visits to `/` and old bookmarks such as
 `/testimonials?status=approved`. These redirects preserve the query and
-fragment. Sign-in carries a requested workspace path and query through
-`/sign-in?next=…`. The public form remains at `/c/<slug>`.
+fragment. The proxy resolves direct document requests before the app loads.
+Client navigations use the live current project. Sign-in carries a requested
+workspace path and query through `/sign-in?next=…`. The public form remains
+at `/c/<slug>`.
 
 The main layout follows the device color scheme by default. The header menu
 stores the user's Light, Dark or System choice in browser storage under
@@ -100,9 +104,10 @@ automatically and the preview shows them before they save.
 
 The dashboard shows the newest four pending submissions and the newest three
 approvals. The average covers rated testimonials among the newest 100 approvals.
-The widget snapshot follows the configured sort order, including when the oldest
-approvals are outside that window. Desktop sidebar state persists in the
-`sidebar_state` cookie and is read by the private layout.
+The widget snapshot reuses those results below the count cap. At the cap, an
+oldest-first widget loads its own results without blocking review. Desktop
+sidebar state persists in the `sidebar_state` cookie and is read by the
+private layout.
 
 In development, the dashboard dataset switcher selects read-only examples with
 `?data=demo`, `worst`, `empty`, `one` or `caught-up`. Live removes the parameter.
@@ -137,8 +142,9 @@ Known trade-offs, accepted for now:
 
 The Testimonials page has a tab per status with counts. Pending comes first.
 Every move shows a toast with Undo. Search matches quote, name, title and
-company within the selected tab. The queue reads 12 records at a time and
-continues paging when the filtered results fit on screen. It only reports no
+company within the selected tab. The queue requests counts and the first 12
+records together. It fetches the next page near the end of the visible results
+and continues paging when the filtered results fit on screen. It only reports no
 matches after exhausting the tab.
 
 ### Embedding the widget

@@ -49,6 +49,7 @@ export function NavMain() {
   const pathname = usePathname()
   const { setOpenMobile, state, isMobile } = useSidebar()
   const [browsing, setBrowsing] = useState(false)
+  const [prefetchHref, setPrefetchHref] = useState<string>()
   const { project, basePath } = useProject()
   const counts = useQuery(api.testimonials.counts, { projectId: project._id })
   const pending = counts?.pending ?? 0
@@ -83,6 +84,10 @@ export function NavMain() {
                     <Link
                       aria-label={tooltip}
                       href={href}
+                      prefetch={!isActive && prefetchHref === href}
+                      onMouseEnter={() => setPrefetchHref(href)}
+                      onFocus={() => setPrefetchHref(href)}
+                      onTouchStart={() => setPrefetchHref(href)}
                       onNavigate={() => setOpenMobile(false)}
                       aria-current={isActive ? "page" : undefined}
                     >

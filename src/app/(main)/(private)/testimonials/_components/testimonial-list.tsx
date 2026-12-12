@@ -5,7 +5,7 @@ import { usePaginatedQuery, useQuery } from "convex/react"
 import { SearchIcon } from "lucide-react"
 import Link from "next/link"
 import { parseAsStringLiteral, useQueryState } from "nuqs"
-import { type ReactNode, useEffect, useState } from "react"
+import { type ReactNode, useDeferredValue, useEffect, useState } from "react"
 import { useInView } from "react-intersection-observer"
 
 import { CollectionLink } from "@/components/collection-link"
@@ -19,6 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { formatCappedCount } from "@/lib/format"
 
 import { TestimonialActions } from "./testimonial-actions"
 import { type Testimonial, TestimonialCard } from "./testimonial-card"
@@ -121,11 +122,7 @@ function EmptyQueue({
 }
 
 /** Matches the quote, name, title or company, ignoring case. */
-function matches(testimonial: Testimonial, query: string) {
-  const needle = query.trim().toLowerCase()
-  if (needle === "") {
-    return true
-  }
+function matches(testimonial: Testimonial, needle: string) {
   return [
     testimonial.text,
     testimonial.customerName,
@@ -155,31 +152,32 @@ function Queue({ status, search }: { status: Status; search: string }) {
 
   if (loading === "LoadingFirstPage") {
     return (
-      <div className={GRID}>
-        {[1, 2, 3].map((key) => (
-          <div
-            key={key}
-            className="flex flex-col gap-4 rounded-lg border border-border p-5"
-          >
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-8 w-40" />
+      <div className={GRID} aria-label="Loading testimonials" aria-busy="true">
+        {[1, 2, 3, 4].map((key) => (
+          <div key={key} className="rounded-md border border-border/80 bg-card">
+            <div className="flex flex-col gap-4 p-6">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-9 w-40" />
+            </div>
+            <div className="flex justify-end border-t border-border px-3 py-2">
+              <Skeleton className="h-8 w-24" />
+            </div>
           </div>
         ))}
       </div>
     )
   }
 
-  const visible = results.filter((testimonial: Testimonial) =>
-    matches(testimonial, search)
-  )
+  const visible =
+    search === "" ? results : results.filter((item) => matches(item, search))
 
   if (visible.length === 0 && loading === "Exhausted") {
     return <EmptyQueue status={status} searching={results.length > 0} />
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="relative flex flex-col gap-6">
       <div className={GRID}>
         {visible.map((testimonial) => (
           <TestimonialCard
@@ -189,7 +187,12 @@ function Queue({ status, search }: { status: Status; search: string }) {
           />
         ))}
       </div>
-      <div ref={ref} className="flex min-h-8 justify-center">
+      <div
+        ref={ref}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-72"
+      />
+      <div className="flex min-h-8 justify-center">
         {(loading === "LoadingMore" || visible.length === 0) && (
           <span className="text-muted-foreground">
             <Spinner />
@@ -209,17 +212,11 @@ export function TestimonialList() {
     parseAsStringLiteral(STATUSES).withDefault("pending")
   )
   const [search, setSearch] = useState("")
+  const query = useDeferredValue(search.trim().toLowerCase())
 
-  if (counts === undefined) {
-    return <Skeleton className="h-9 w-full max-w-72" />
-  }
-
-  if (counts.pending + counts.approved + counts.archived === 0) {
+  if (counts && counts.pending + counts.approved + counts.archived === 0) {
     return <GetStarted />
   }
-
-  const label = (value: number) =>
-    value >= counts.cap ? `${counts.cap}+` : String(value)
 
   return (
     <Tabs
@@ -240,8 +237,8 @@ export function TestimonialList() {
               value={value}
             >
               {LABELS[value]}
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {label(counts[value])}
+              <span className="min-w-[2ch] text-xs text-muted-foreground tabular-nums">
+                {counts ? formatCappedCount(counts[value], counts.cap) : "…"}
               </span>
             </TabsTrigger>
           ))}
@@ -265,7 +262,11 @@ export function TestimonialList() {
       </div>
       {STATUSES.map((value) => (
         <TabsContent key={value} value={value}>
-          <Queue status={value} search={search} />
+          {counts?.[value] === 0 ? (
+            <EmptyQueue status={value} searching={false} />
+          ) : (
+            <Queue status={value} search={query} />
+          )}
         </TabsContent>
       ))}
     </Tabs>

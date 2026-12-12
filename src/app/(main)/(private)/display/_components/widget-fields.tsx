@@ -1,7 +1,7 @@
 "use client"
 
-import { Chrome } from "@uiw/react-color"
 import type { LucideIcon } from "lucide-react"
+import dynamic from "next/dynamic"
 import { type CSSProperties, type ReactNode, useState } from "react"
 import {
   type Control,
@@ -31,9 +31,17 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import type { WidgetSettings } from "@/components/widgets/types"
 import { cn } from "@/lib/utils"
+
+const Chrome = dynamic(
+  () => import("@uiw/react-color").then((mod) => mod.Chrome),
+  {
+    loading: () => <Skeleton className="h-60 w-[230px]" />,
+  }
+)
 
 type FieldProps<Values extends FieldValues> = {
   control: Control<Values>

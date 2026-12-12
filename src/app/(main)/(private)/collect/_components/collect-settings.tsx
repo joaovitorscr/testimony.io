@@ -3,7 +3,7 @@
 import { api } from "@convex/_generated/api"
 import { COLLECT_LIMITS, DEFAULT_PROMPT } from "@convex/lib/collect"
 import { useMutation } from "convex/react"
-import { useEffect, useState } from "react"
+import { useEffect, useOptimistic, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { useDebouncedCallback } from "use-debounce"
 
@@ -39,6 +39,8 @@ function CollectForm() {
   const { project } = useProject()
   const updateCollection = useMutation(api.projects.updateCollection)
   const [prompt, setPrompt] = useState(project.prompt ?? "")
+  const [isCollecting, setCollecting] = useOptimistic(project.isCollecting)
+  const [savingCollection, startSaving] = useTransition()
 
   const save = async (
     change: { isCollecting: boolean } | { prompt: string }
@@ -83,11 +85,20 @@ function CollectForm() {
                 <FieldLabel htmlFor="is-collecting" size="lead">
                   Accept new testimonials
                 </FieldLabel>
-                {project.isCollecting ? (
-                  <Badge variant="mint">Active</Badge>
-                ) : (
-                  <Badge variant="secondary">Paused</Badge>
-                )}
+                <Badge
+                  className="min-w-17"
+                  variant={
+                    !savingCollection && project.isCollecting
+                      ? "mint"
+                      : "secondary"
+                  }
+                >
+                  {savingCollection
+                    ? "Saving…"
+                    : project.isCollecting
+                      ? "Active"
+                      : "Paused"}
+                </Badge>
               </div>
               <FieldDescription>
                 Turn this off to pause the form. Your widget keeps showing
@@ -96,9 +107,13 @@ function CollectForm() {
             </FieldContent>
             <Switch
               id="is-collecting"
-              checked={project.isCollecting}
-              onCheckedChange={(isCollecting) => {
-                void save({ isCollecting })
+              checked={isCollecting}
+              aria-busy={savingCollection}
+              onCheckedChange={(checked) => {
+                startSaving(async () => {
+                  setCollecting(checked)
+                  await save({ isCollecting: checked })
+                })
               }}
             />
           </Field>

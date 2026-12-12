@@ -3,21 +3,26 @@
 import { api } from "@convex/_generated/api"
 import { useQuery } from "convex/react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import type { ReactNode } from "react"
 
-import { ProjectContext } from "@/components/project-context"
+import {
+  ProjectContext,
+  type ProjectSummary,
+} from "@/components/project-context"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
 /** Resolve only the requested workspace from the signed-in user's memberships. */
 export function ProjectProvider({
-  slug,
+  initialProjects,
   children,
 }: {
-  slug: string
+  initialProjects: ProjectSummary[] | undefined
   children: ReactNode
 }) {
-  const projects = useQuery(api.projects.list)
+  const { slug } = useParams<{ slug: string }>()
+  const projects = useQuery(api.projects.list) ?? initialProjects
   if (projects === undefined) {
     return (
       <main className="flex min-h-svh items-center justify-center">
