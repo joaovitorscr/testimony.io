@@ -13,6 +13,7 @@ import type * as collect from "../collect.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_collect from "../lib/collect.js";
 import type * as lib_slug from "../lib/slug.js";
+import type * as lib_thankYou from "../lib/thankYou.js";
 import type * as projects from "../projects.js";
 import type * as submissionEmails from "../submissionEmails.js";
 import type * as testimonials from "../testimonials.js";
@@ -31,6 +32,7 @@ declare const fullApi: ApiFromModules<{
   "lib/access": typeof lib_access;
   "lib/collect": typeof lib_collect;
   "lib/slug": typeof lib_slug;
+  "lib/thankYou": typeof lib_thankYou;
   projects: typeof projects;
   submissionEmails: typeof submissionEmails;
   testimonials: typeof testimonials;

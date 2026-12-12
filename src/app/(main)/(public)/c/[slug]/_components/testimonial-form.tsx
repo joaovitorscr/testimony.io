@@ -4,6 +4,7 @@ import { api } from "@convex/_generated/api"
 import { COLLECT_LIMITS } from "@convex/lib/collect"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "convex/react"
+import type { FunctionReturnType } from "convex/server"
 import { ConvexError } from "convex/values"
 import { CheckIcon, StarIcon } from "lucide-react"
 import { useState } from "react"
@@ -11,6 +12,7 @@ import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { ThankYouMessage } from "@/components/thank-you-message"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -45,6 +47,10 @@ const testimonialSchema = z.object({
 })
 
 type Values = z.infer<typeof testimonialSchema>
+type Receipt = {
+  values: Values
+  settings: FunctionReturnType<typeof api.collect.submit>
+}
 type Control = ReturnType<typeof useForm<Values>>["control"]
 
 const optional = (value: string) => (value === "" ? undefined : value)
@@ -52,10 +58,10 @@ const optional = (value: string) => (value === "" ? undefined : value)
 /** Confirmation card with a preview of what was sent. */
 function ThankYou({
   values,
+  settings,
   avatar,
   projectName,
-}: {
-  values: Values
+}: Receipt & {
   avatar: string
   projectName: string
 }) {
@@ -74,15 +80,11 @@ function ThankYou({
         </div>
         <Badge variant="mint">Received</Badge>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <h2 className="font-display text-title leading-title font-normal tracking-headline">
-          Thank you, {values.customerName.split(/\s+/u)[0]}.
-        </h2>
-        <p className="text-sm/relaxed text-muted-foreground">
-          {projectName} will read it before it appears anywhere. You can close
-          this page.
-        </p>
-      </div>
+      <ThankYouMessage
+        settings={settings}
+        projectName={projectName}
+        firstName={values.customerName.split(/\s+/u)[0]}
+      />
       <figure className="flex flex-col gap-3 rounded-md border border-border bg-panel p-4">
         {values.rating > 0 && (
           <div className="flex gap-0.5">
@@ -226,7 +228,7 @@ export function TestimonialForm({
   const generateAvatarUploadUrl = useMutation(
     api.collect.generateAvatarUploadUrl
   )
-  const [submitted, setSubmitted] = useState<Values | null>(null)
+  const [submitted, setSubmitted] = useState<Receipt | null>(null)
   const [avatarDataUrl, setAvatarDataUrl] = useState("")
 
   const form = useForm<Values>({
@@ -250,7 +252,7 @@ export function TestimonialForm({
               await generateAvatarUploadUrl({ slug }),
               avatarDataUrl
             )
-      await submitTestimonial({
+      const settings = await submitTestimonial({
         slug,
         text: values.text,
         rating: values.rating === 0 ? undefined : values.rating,
@@ -260,7 +262,7 @@ export function TestimonialForm({
         avatarStorageId,
         honeypot: optional(values.honeypot),
       })
-      setSubmitted(values)
+      setSubmitted({ values, settings })
     } catch (error) {
       toast.error(
         error instanceof ConvexError
@@ -273,7 +275,7 @@ export function TestimonialForm({
   if (submitted !== null) {
     return (
       <ThankYou
-        values={submitted}
+        {...submitted}
         avatar={avatarDataUrl}
         projectName={projectName}
       />

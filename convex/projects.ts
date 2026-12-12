@@ -11,6 +11,7 @@ import {
 import { requireMember, requireUserId, trimToOptional } from "./lib/access"
 import { COLLECT_LIMITS } from "./lib/collect"
 import { normalizeSlug, SLUG_PATTERN } from "./lib/slug"
+import { thankYouSettings } from "./lib/thankYou"
 import { DEFAULT_WIDGET_SETTINGS } from "./widgets"
 
 export const experimental_reuseContext = true
@@ -30,6 +31,7 @@ async function listForUser(ctx: QueryCtx, userId: Id<"users">) {
           slug: project.slug,
           isCollecting: project.isCollecting,
           prompt: project.prompt,
+          ...(project.thankYou && { thankYou: project.thankYou }),
           role: membership.role,
         }
       )
@@ -179,6 +181,25 @@ export const setActive = mutation({
   handler: async (ctx, { projectId }) => {
     const { userId } = await requireMember(ctx, projectId)
     await ctx.db.patch("users", userId, { activeProjectId: projectId })
+    return null
+  },
+})
+
+/** Replaces the confirmation shown after a successful public submission. */
+export const updateThankYou = mutation({
+  args: {
+    projectId: v.id("projects"),
+    heading: v.string(),
+    message: v.string(),
+    label: v.string(),
+    url: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { projectId, ...draft }) => {
+    await requireMember(ctx, projectId)
+    const { settings, error } = thankYouSettings(draft)
+    if (error) throw new ConvexError(error)
+    await ctx.db.patch("projects", projectId, { thankYou: settings })
     return null
   },
 })

@@ -5,7 +5,7 @@ import { components, internal } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
 import { type MutationCtx, mutation, query } from "./_generated/server"
 import { findProject } from "./lib/access"
-import { submissionFields } from "./schema"
+import { submissionFields, vThankYou } from "./schema"
 import { emailConfig } from "./submissionEmails"
 import { pendingSubmission } from "./testimonials"
 
@@ -100,7 +100,7 @@ export const submit = mutation({
     avatarStorageId: v.optional(v.id("_storage")),
     honeypot: v.optional(v.string()),
   },
-  returns: v.null(),
+  returns: v.union(v.null(), vThankYou),
   handler: async (ctx, args) => {
     const project = await requireCollectingProject(ctx, args.slug)
     const submission = pendingSubmission(args)
@@ -122,6 +122,6 @@ export const submit = mutation({
         testimonialId,
       })
     }
-    return null
+    return project.thankYou ?? null
   },
 })
