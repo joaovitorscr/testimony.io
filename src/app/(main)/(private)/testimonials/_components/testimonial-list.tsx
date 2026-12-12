@@ -24,6 +24,7 @@ import { formatCappedCount } from "@/lib/format"
 
 import { AddTestimonialDialog } from "./add-testimonial-dialog"
 import { CsvDialog } from "./csv-dialog"
+import { PermissionRequests } from "./permission-requests"
 import { TestimonialActions } from "./testimonial-actions"
 import { type Testimonial, TestimonialCard } from "./testimonial-card"
 
@@ -286,6 +287,7 @@ export function TestimonialList() {
         actions={
           <div key={project._id} className="flex flex-wrap items-center gap-2">
             <CsvDialog onAdded={showPending} />
+            <PermissionRequests />
             <AddTestimonialDialog onAdded={showPending} />
           </div>
         }

@@ -94,6 +94,10 @@ Warm off-white paper (`#f7f7f4`) fills the viewport; flat surface cards (`#f2f1e
 - **Wash `#c9cec8`, `#ded2be`, `#b3bab3`** — sage, ochre, and grey-green blurred radial backdrop behind product media.
 - **Success `#3f7d4e`** — approved/live badges, passing states, status dots (`--success`).
 
+### Collection branding
+
+On the collection form and its preview, an optional project logo sits beside the project name at up to 40px tall and 112px wide. A custom accent colors the 3px rule at the top and the submit pill. Use black or white for the pill label, whichever gives higher contrast. Keep focus, validation and rating colors on the theme. Without an accent, omit the rule and use the standard ink pill.
+
 ### Schemes
 
 The appearance menu offers Light (Paper), Dark (Carbon), and System. System follows the device by default. Use semantic colors throughout the app. Widget previews keep their own light and dark host surfaces.

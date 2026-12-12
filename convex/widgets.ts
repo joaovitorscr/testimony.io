@@ -8,7 +8,8 @@ import {
   query,
 } from "./_generated/server"
 import { findProject, requireMember } from "./lib/access"
-import { widgetSettingsFields } from "./schema"
+import { viewWeek } from "./lib/analytics"
+import { viewDays, widgetSettingsFields } from "./schema"
 import { listPublic, normalizeTag } from "./testimonials"
 
 export const experimental_reuseContext = true
@@ -118,6 +119,10 @@ export const remove = mutation({
         "The widget used by the wall and dashboard can't be deleted"
       )
     }
+    const views = await widgetViews(ctx, widgetId)
+    if (views) {
+      await ctx.db.delete("widgetViews", views._id)
+    }
     await ctx.db.delete("widgets", widgetId)
     return null
   },
@@ -188,5 +193,55 @@ export const getWall = query({
       return { status: "not-found" } as const
     }
     return { projectName: project.name, ...(await publicWidget(ctx, widget)) }
+  },
+})
+
+function widgetViews(ctx: QueryCtx, widgetId: Id<"widgets">) {
+  return ctx.db
+    .query("widgetViews")
+    .withIndex("by_widget", (q) => q.eq("widgetId", widgetId))
+    .unique()
+}
+
+/** A public iframe can add one view, with a shared write cap per widget. */
+export const recordView = mutation({
+  args: { widgetId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { widgetId }) => {
+    const id = ctx.db.normalizeId("widgets", widgetId)
+    if (!id || !(await ctx.db.get("widgets", id))) {
+      return null
+    }
+    const views = await widgetViews(ctx, id)
+    const now = Date.now()
+    const minute = Math.floor(now / 60_000)
+    const minuteCount = views?.minute === minute ? views.minuteCount + 1 : 1
+    if (minuteCount > 300) {
+      return null
+    }
+
+    const days = viewWeek(now, views?.days)
+    days[days.length - 1].count++
+    const counts = { total: (views?.total ?? 0) + 1, days, minute, minuteCount }
+    if (views) {
+      await ctx.db.patch("widgetViews", views._id, counts)
+    } else {
+      await ctx.db.insert("widgetViews", { widgetId: id, ...counts })
+    }
+    return null
+  },
+})
+
+export const getViews = query({
+  args: { widgetId: v.id("widgets") },
+  returns: v.union(v.null(), v.object({ total: v.number(), days: viewDays })),
+  handler: async (ctx, { widgetId }) => {
+    const widget = await ctx.db.get("widgets", widgetId)
+    if (!widget) {
+      return null
+    }
+    await requireMember(ctx, widget.projectId)
+    const views = await widgetViews(ctx, widgetId)
+    return { total: views?.total ?? 0, days: views?.days ?? [] }
   },
 })

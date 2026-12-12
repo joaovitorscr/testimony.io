@@ -9,7 +9,7 @@ import {
   query,
 } from "./_generated/server"
 import { requireMember, requireUserId, trimToOptional } from "./lib/access"
-import { COLLECT_LIMITS } from "./lib/collect"
+import { COLLECT_LIMITS, guidedQuestionsError } from "./lib/collect"
 import { normalizeSlug, SLUG_PATTERN } from "./lib/slug"
 import { thankYouSettings } from "./lib/thankYou"
 import { DEFAULT_WIDGET_SETTINGS } from "./widgets"
@@ -30,6 +30,9 @@ async function listForUser(ctx: QueryCtx, userId: Id<"users">) {
           name: project.name,
           slug: project.slug,
           isCollecting: project.isCollecting,
+          ...(project.guidedQuestions && {
+            guidedQuestions: project.guidedQuestions,
+          }),
           prompt: project.prompt,
           ...(project.thankYou && { thankYou: project.thankYou }),
           role: membership.role,
@@ -170,6 +173,27 @@ export const updateCollection = mutation({
       ...(prompt === undefined
         ? {}
         : { prompt: trimToOptional(prompt, COLLECT_LIMITS.prompt.max) }),
+    })
+    return null
+  },
+})
+
+export const setGuidedQuestions = mutation({
+  args: {
+    projectId: v.id("projects"),
+    questions: v.union(v.array(v.string()), v.null()),
+  },
+  returns: v.null(),
+  handler: async (ctx, { projectId, questions }) => {
+    await requireMember(ctx, projectId)
+    if (questions !== null) {
+      const error = guidedQuestionsError(questions)
+      if (error) {
+        throw new ConvexError(error)
+      }
+    }
+    await ctx.db.patch("projects", projectId, {
+      guidedQuestions: questions?.map((question) => question.trim()),
     })
     return null
   },

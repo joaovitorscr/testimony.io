@@ -1,6 +1,7 @@
 import { paginationOptsValidator } from "convex/server"
 import { ConvexError, v } from "convex/values"
 
+import { internal } from "./_generated/api"
 import type { Doc, Id } from "./_generated/dataModel"
 import {
   type MutationCtx,
@@ -39,6 +40,16 @@ export function pendingSubmission(args: Submission, rowNumber?: number) {
   }
 }
 
+export function privateSource(value?: string) {
+  const source = value?.trim() || undefined
+  if (source && source.length > COLLECT_LIMITS.source.max) {
+    throw new ConvexError(
+      `Source must be at most ${COLLECT_LIMITS.source.max} characters`
+    )
+  }
+  return source
+}
+
 export const addManual = mutation({
   args: {
     projectId: v.id("projects"),
@@ -54,12 +65,7 @@ export const addManual = mutation({
         "Confirm you have permission to publish this testimonial"
       )
     }
-    const source = args.source?.trim() || undefined
-    if (source && source.length > COLLECT_LIMITS.source.max) {
-      throw new ConvexError(
-        `Source must be at most ${COLLECT_LIMITS.source.max} characters`
-      )
-    }
+    const source = privateSource(args.source)
     await ctx.db.insert("testimonials", {
       projectId: args.projectId,
       ...pendingSubmission(args),
@@ -433,6 +439,18 @@ export const setStatus = mutation({
       status,
       featured: status === "approved" ? testimonial.featured : undefined,
     })
+    if ((testimonial.status === "approved") !== (status === "approved")) {
+      await ctx
+        .runMutation(internal.webhooks.enqueue, {
+          projectId: testimonial.projectId,
+          testimonialId: id,
+          type:
+            status === "approved"
+              ? "testimonial.approved"
+              : "testimonial.unpublished",
+        })
+        .catch(() => console.error("Could not queue moderation webhook"))
+    }
     return null
   },
 })
@@ -445,6 +463,12 @@ export const remove = mutation({
     const testimonial = await getOwnedTestimonial(ctx, id)
     if (testimonial.status !== "archived") {
       throw new ConvexError("Archive the testimonial before deleting it")
+    }
+    if (testimonial.customerConsent) {
+      await ctx.db.delete(
+        "permissionRequests",
+        testimonial.customerConsent.requestId
+      )
     }
     if (testimonial.avatarStorageId) {
       await ctx.storage.delete(testimonial.avatarStorageId)

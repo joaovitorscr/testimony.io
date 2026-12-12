@@ -24,6 +24,8 @@ import { Switch } from "@/components/ui/switch"
 import { env } from "@/env"
 import { type ProjectNameValues, projectNameSchema } from "@/lib/project-schema"
 
+import { WebhookSettings } from "./webhook-settings"
+
 export default function ProjectSettingsPage() {
   const { project, basePath } = useProject()
   const isOwner = project.role === "owner"
@@ -118,6 +120,9 @@ export default function ProjectSettingsPage() {
           </Card>
         </form>
         {isOwner && <SubmissionEmails />}
+        {isOwner && (
+          <WebhookSettings key={project._id} projectId={project._id} />
+        )}
       </div>
     </div>
   )

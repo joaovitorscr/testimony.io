@@ -1,6 +1,8 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
+import { lastAttempt } from "./lib/delivery"
+
 export const vRole = v.union(v.literal("owner"), v.literal("member"))
 
 /** Pending until a member reviews it; only approved testimonials are public. */
@@ -24,6 +26,14 @@ export const submissionFields = {
   text: v.string(),
 }
 
+export const permissionStatus = v.union(
+  v.literal("waiting"),
+  v.literal("accepted"),
+  v.literal("declined"),
+  v.literal("canceled"),
+  v.literal("expired")
+)
+
 export const widgetSettingsFields = {
   layout: v.union(
     v.literal("grid"),
@@ -40,6 +50,10 @@ export const widgetSettingsFields = {
   showAvatar: v.boolean(),
 }
 
+export const viewDays = v.array(
+  v.object({ day: v.number(), count: v.number() })
+)
+
 export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
@@ -54,11 +68,27 @@ export default defineSchema({
     name: v.string(),
     slug: v.string(),
     ownerId: v.id("users"),
+    branding: v.optional(
+      v.object({
+        logoStorageId: v.optional(v.id("_storage")),
+        accentColor: v.optional(v.string()),
+      })
+    ),
     isCollecting: v.boolean(),
     thankYou: v.optional(vThankYou),
     submissionEmails: v.optional(v.boolean()),
+    guidedQuestions: v.optional(v.array(v.string())),
     prompt: v.optional(v.string()),
-  }).index("by_slug", ["slug"]),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_logo", ["branding.logoStorageId"]),
+
+  webhooks: defineTable({
+    projectId: v.id("projects"),
+    url: v.string(),
+    secret: v.string(),
+    lastAttempt: v.optional(lastAttempt),
+  }).index("by_project", ["projectId"]),
 
   members: defineTable({
     projectId: v.id("projects"),
@@ -68,10 +98,32 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_project_and_user", ["projectId", "userId"]),
 
+  permissionRequests: defineTable({
+    projectId: v.id("projects"),
+    projectName: v.string(),
+    requestedBy: v.id("users"),
+    quote: v.object(submissionFields),
+    source: v.optional(v.string()),
+    terms: v.string(),
+    token: v.optional(v.string()),
+    expiresAt: v.number(),
+    status: permissionStatus,
+    respondedAt: v.optional(v.number()),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_token", ["token"]),
+
   testimonials: defineTable({
     projectId: v.id("projects"),
     ...submissionFields,
     avatarStorageId: v.optional(v.id("_storage")),
+    customerConsent: v.optional(
+      v.object({
+        requestId: v.id("permissionRequests"),
+        acceptedAt: v.number(),
+        source: v.optional(v.string()),
+      })
+    ),
     manualEntry: v.optional(
       v.object({
         source: v.optional(v.string()),
@@ -109,4 +161,12 @@ export default defineSchema({
     ...widgetSettingsFields,
     tagFilter: v.optional(v.string()),
   }).index("by_project", ["projectId"]),
+
+  widgetViews: defineTable({
+    widgetId: v.id("widgets"),
+    total: v.number(),
+    days: viewDays,
+    minute: v.number(),
+    minuteCount: v.number(),
+  }).index("by_widget", ["widgetId"]),
 })

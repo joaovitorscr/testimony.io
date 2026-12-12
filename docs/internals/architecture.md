@@ -61,6 +61,7 @@ Defined in `convex/schema.ts`.
 | `testimonials`    | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
 | `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
 | `widgets`         | Named project widgets with independent settings, tag filters and public IDs for embeds and API calls.     |
+| `widgetViews`     | One aggregate per viewed widget, with a total, seven UTC days and a per-minute write cap.                 |
 
 A testimonial's `status` is `pending` until a member reviews it, then
 `approved` (eligible for display) or `archived` (kept, shown nowhere). The
@@ -85,6 +86,8 @@ Public functions are limited to what anonymous visitors need:
 
 - `collect.getForm`, `collect.generateAvatarUploadUrl`, and `collect.submit`,
   keyed by the project slug and refused while the project is paused.
+- `permissionRequests.get` and `permissionRequests.respond`, limited to one
+  open request identified by its private token.
 - `widgets.getPublic`, which returns only approved testimonials and display
   settings. It excludes widget names, tag names and the filter. Any site may embed a widget
   or call the public API, with no key or domain list. The widget id identifies a
@@ -113,6 +116,18 @@ URL and the public collection link stable.
 | Display      | `/projects/<slug>/display`      | Manage widgets, open the public wall and copy each embed or API URL.        |
 | Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage new testimonial emails.            |
 | Account      | `/projects/<slug>/account`      | Edit the user's profile across projects while keeping the workspace open.   |
+
+In **Collect → Branding**, any project member can preview a logo and accent
+color, then save or reset them. The collection form uses the same branding
+when embedded. Without `projects.branding` it keeps the theme defaults.
+Widgets and the wall use their own settings.
+
+The browser converts a PNG, JPEG or WebP up to 2 MB into a static PNG at most
+320 pixels on either side. `branding.save` accepts image bytes, checks the PNG
+header, dimensions and size, and stores a new file in Convex. It deletes the
+old logo on replacement or removal. Logos cannot be reused as testimonial
+avatars. Only an open form returns branding from `collect.getForm`, limited to
+the resolved logo URL and six-digit hex color.
 
 The shared projects layout fetches memberships with the request's Convex token
 for the first render. The live membership query takes over when it resolves.
@@ -159,6 +174,13 @@ The examples only replace the overview. Navigation stays in the project named in
    submissions.
 2. `src/app/(main)/(public)/c/[slug]/page.tsx` loads `collect.getForm`: the
    project name and the question to ask, or a "not found" or "paused" page.
+   On Collect, members can turn on **Guided questions** below the main
+   question. They can edit or reset the three starter prompts and save one
+   to three distinct, single-line questions of up to 100 characters each.
+   Saving with the switch off clears `projects.guidedQuestions`, the default
+   for new and existing projects. Only open forms show these optional hints
+   above the single testimonial field. The headline and submission format
+   stay the same.
 3. An optional cropped avatar goes to Convex file storage through an upload
    URL from `collect.generateAvatarUploadUrl`.
 4. `collect.submit` validates the fields (limits shared with the form in
@@ -205,6 +227,29 @@ Only public submissions trigger owner emails.
 Members can see the source on the review card. The public widget, wall,
 individual links and API receive only the fields selected by
 `publicTestimonial`, even after approval.
+
+### Asking for permission to use existing feedback
+
+On Testimonials, **Permission requests** lets a member prepare a quote,
+attribution and optional rating, then copy a link to send personally. Anyone
+with that link can respond once. It establishes possession of the link and
+doesn't verify identity. No email is sent. Members can see the status and
+cancel an open request, even when the public collection form is paused.
+
+The non-indexed `/permission` page reads the random token from the URL
+fragment so it stays out of HTTP requests to Next.js. Only the quote, project
+name, website-use terms and expiry reach the recipient. The name and terms
+are fixed when the link is created. A scheduled mutation retires the token
+after seven days and refreshes open pages. Reads and responses check expiry
+independently. Canceling or answering retires the token immediately.
+
+The `permissionRequests` table keeps proposals out of testimonials, CSV
+exports and public displays.
+Acceptance closes the request and creates one pending testimonial in the
+same transaction. Its `customerConsent` records the request ID, acceptance
+time and optional private source separately from a member's `manualEntry`.
+Only ordinary member approval makes the quote public. Permanently deleting
+an archived testimonial removes its linked request too.
 
 ### Moving written testimonials by CSV
 
@@ -319,6 +364,26 @@ first 100 enters the widget without scanning the project.
   ratings. With no ratings or with ratings hidden, it shows the number of
   matching testimonials. An empty selection leaves the embed empty.
 
+#### Widget views
+
+Display subscribes to `widgets.getViews` for the selected widget. Only members
+of its project can read the counts. The total starts at zero when counting
+begins. The seven-day breakdown includes today in UTC and fills gaps with
+zeroes. Deleting a widget removes its counter.
+
+The cached iframe watches the rendered widget with `IntersectionObserver`.
+Once it enters the viewport in a visible tab, the iframe sends one
+best-effort POST to `/embed/<widgetId>/view`, omitting credentials and
+referrer. Existing snippets work without changes. Empty widgets, standalone
+pages, previews, the wall and public API reads do not send views.
+
+`widgets.recordView` accepts only the public widget ID, checks it still
+exists and increments the aggregate using server time. It stores no events,
+visitor IDs, cookies, IP addresses or referrers. Counts are approximate
+views. Reloads count again, blocked requests can be missed and anyone with
+the ID can submit a view. Each widget accepts at most 300 increments per
+UTC minute, so bursts or spam can crowd out legitimate views.
+
 ### Sharing the Wall of Love
 
 Display links to `/wall/<slug>`, a standalone page with the project name and
@@ -392,10 +457,10 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
 Choices made on purpose, with the reason, so they aren't undone by accident.
 Revisit one only with a concrete user need.
 
-- **One reusable link, no single-use invitations.** One link per customer made
+- **One reusable link for open collection.** One link per customer made
   owners create and track a link for every person, and nothing could be
   shared in an email footer or an app. Review before publishing makes an open
-  link safe. Per-recipient tracking would need a real use case first.
+  link safe. A private link is only needed to review a specific existing quote.
 - **The slug never changes.** It is the collection link, so a rename that
   changed it would break every link already sent.
 - **Moderation and display order are separate.** `status` controls whether a

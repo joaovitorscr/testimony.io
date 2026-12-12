@@ -1,0 +1,16 @@
+.branded header,
+.branded[data-preview] {
+  box-shadow: inset 0 3px var(--collection-accent);
+}
+
+.branded [data-collection-submit] {
+  background-color: var(--collection-accent);
+  color: var(--collection-text);
+  outline: 1px solid color-mix(in srgb, var(--foreground) 35%, transparent);
+  outline-offset: -1px;
+}
+
+.branded button[data-collection-submit]:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -4,6 +4,8 @@ import { fetchQuery } from "convex/nextjs"
 import type { Metadata } from "next"
 import { cache } from "react"
 
+import { CollectionSurface } from "@/components/collection-brand"
+
 import { CollectStatus } from "./_components/collect-status"
 import { TestimonialForm } from "./_components/testimonial-form"
 
@@ -37,13 +39,15 @@ export default async function CollectionPage({ params }: Props) {
   const { name, prompt } = form.project
   return (
     <main className="flex min-h-svh w-full justify-center bg-background px-4 py-10 md:py-20">
-      <div className="w-full max-w-lg">
+      <CollectionSurface accentColor={form.branding?.accentColor}>
         <TestimonialForm
           slug={slug}
           projectName={name}
+          logoUrl={form.branding?.logoUrl}
           prompt={prompt ?? DEFAULT_PROMPT}
+          guidedQuestions={form.project.guidedQuestions}
         />
-      </div>
+      </CollectionSurface>
     </main>
   )
 }

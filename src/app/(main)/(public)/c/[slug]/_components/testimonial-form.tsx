@@ -12,6 +12,7 @@ import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { CollectionBrand } from "@/components/collection-brand"
 import { ThankYouMessage } from "@/components/thank-you-message"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -132,7 +133,31 @@ function ThankYou({
   )
 }
 
-function TextField({ control }: { control: Control }) {
+function GuidedQuestions({ questions }: { questions: string[] }) {
+  return (
+    <div
+      id="guided-questions"
+      className="text-sm/relaxed text-muted-foreground"
+    >
+      <p>Ideas to get you started (optional)</p>
+      <ul className="list-disc ps-5">
+        {questions.map((question) => (
+          <li key={question} dir="auto">
+            {question}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function TextField({
+  control,
+  guidedQuestions,
+}: {
+  control: Control
+  guidedQuestions?: string[]
+}) {
   return (
     <Controller
       name="text"
@@ -152,14 +177,21 @@ function TextField({ control }: { control: Control }) {
               {formatCharacterCount(field.value.length, text.max)}
             </span>
           </div>
+          {guidedQuestions && <GuidedQuestions questions={guidedQuestions} />}
           <Textarea
             {...field}
             id="text"
             rows={5}
             maxLength={text.max}
-            aria-describedby={`${field.name}-error`}
+            aria-describedby={
+              guidedQuestions ? "guided-questions text-error" : "text-error"
+            }
             aria-invalid={fieldState.invalid}
-            placeholder="What did it help you do? What would you tell a friend?"
+            placeholder={
+              guidedQuestions
+                ? "Share your experience in your own words."
+                : "What did it help you do? What would you tell a friend?"
+            }
             className="min-h-32"
           />
           <div className="field-message" id={`${field.name}-error`}>
@@ -218,11 +250,15 @@ function DetailField({
 export function TestimonialForm({
   slug,
   projectName,
+  logoUrl,
   prompt,
+  guidedQuestions,
 }: {
   slug: string
   projectName: string
+  logoUrl?: string | null
   prompt: string
+  guidedQuestions?: string[]
 }) {
   const submitTestimonial = useMutation(api.collect.submit)
   const generateAvatarUploadUrl = useMutation(
@@ -285,9 +321,7 @@ export function TestimonialForm({
   return (
     <div className="overflow-hidden rounded-md border border-border/80 bg-card [overflow-wrap:anywhere]">
       <header className="flex flex-col gap-1.5 border-b border-border px-6 py-6 sm:px-8">
-        <p className="font-mono text-label font-medium tracking-label text-muted-foreground uppercase">
-          {projectName}
-        </p>
+        <CollectionBrand name={projectName} logoUrl={logoUrl} />
         <h1
           dir="auto"
           className="font-display text-title leading-title font-normal tracking-headline text-balance"
@@ -319,7 +353,10 @@ export function TestimonialForm({
                 />
               )}
             />
-            <TextField control={form.control} />
+            <TextField
+              control={form.control}
+              guidedQuestions={guidedQuestions}
+            />
           </FieldGroup>
         </div>
 
@@ -365,7 +402,11 @@ export function TestimonialForm({
             By sending, you let {projectName} show your words, name, and details
             on their website.
           </p>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
+          <Button
+            data-collection-submit=""
+            type="submit"
+            disabled={form.formState.isSubmitting}
+          >
             <span className="grid">
               <span
                 className={cn(

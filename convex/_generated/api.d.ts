@@ -9,15 +9,21 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as branding from "../branding.js";
 import type * as collect from "../collect.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_analytics from "../lib/analytics.js";
 import type * as lib_collect from "../lib/collect.js";
+import type * as lib_delivery from "../lib/delivery.js";
 import type * as lib_slug from "../lib/slug.js";
 import type * as lib_thankYou from "../lib/thankYou.js";
+import type * as permissionRequests from "../permissionRequests.js";
 import type * as projects from "../projects.js";
 import type * as submissionEmails from "../submissionEmails.js";
 import type * as testimonials from "../testimonials.js";
 import type * as users from "../users.js";
+import type * as webhookDelivery from "../webhookDelivery.js";
+import type * as webhooks from "../webhooks.js";
 import type * as widgets from "../widgets.js";
 
 import type {
@@ -28,15 +34,21 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  branding: typeof branding;
   collect: typeof collect;
   "lib/access": typeof lib_access;
+  "lib/analytics": typeof lib_analytics;
   "lib/collect": typeof lib_collect;
+  "lib/delivery": typeof lib_delivery;
   "lib/slug": typeof lib_slug;
   "lib/thankYou": typeof lib_thankYou;
+  permissionRequests: typeof permissionRequests;
   projects: typeof projects;
   submissionEmails: typeof submissionEmails;
   testimonials: typeof testimonials;
   users: typeof users;
+  webhookDelivery: typeof webhookDelivery;
+  webhooks: typeof webhooks;
   widgets: typeof widgets;
 }>;
 

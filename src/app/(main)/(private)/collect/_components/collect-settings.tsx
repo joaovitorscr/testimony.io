@@ -7,6 +7,7 @@ import { useEffect, useOptimistic, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { useDebouncedCallback } from "use-debounce"
 
+import { BrandingSettings } from "@/app/(main)/(private)/collect/_components/branding-settings"
 import { CollectionLink } from "@/components/collection-link"
 import { useProject } from "@/components/project-context"
 import { Badge } from "@/components/ui/badge"
@@ -15,7 +16,6 @@ import {
   CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -25,9 +25,12 @@ import {
   FieldDescription,
   FieldLabel,
 } from "@/components/ui/field"
+import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { formatCharacterCount } from "@/lib/format"
+
+import { GuidedQuestionsEditor } from "./guided-questions-editor"
 
 /** The collection link, whether it accepts testimonials, and the question it asks. */
 export function CollectSettings() {
@@ -120,6 +123,8 @@ function CollectForm() {
         </CardContent>
       </Card>
 
+      <BrandingSettings />
+
       <Card variant="flush">
         <CardHeader variant="compact">
           <CardTitle>
@@ -137,24 +142,31 @@ function CollectForm() {
           </CardAction>
         </CardHeader>
         <CardContent variant="compact">
-          <Textarea
-            id="collect-prompt"
-            rows={2}
-            value={prompt}
-            maxLength={COLLECT_LIMITS.prompt.max}
-            placeholder={DEFAULT_PROMPT}
-            onChange={(event) => {
-              setPrompt(event.target.value)
-              savePrompt(event.target.value)
-            }}
-            onBlur={() => {
-              savePrompt.flush()
-            }}
-          />
+          <Field density="compact">
+            <Textarea
+              id="collect-prompt"
+              aria-describedby="prompt-help"
+              rows={2}
+              value={prompt}
+              maxLength={COLLECT_LIMITS.prompt.max}
+              placeholder={DEFAULT_PROMPT}
+              onChange={(event) => {
+                setPrompt(event.target.value)
+                savePrompt(event.target.value)
+              }}
+              onBlur={() => {
+                savePrompt.flush()
+              }}
+            />
+            <FieldDescription id="prompt-help">
+              Saves as you type. Leave it empty to ask the default question.
+            </FieldDescription>
+          </Field>
         </CardContent>
-        <CardFooter variant="muted">
-          Saves as you type. Leave it empty to ask the default question.
-        </CardFooter>
+        <Separator />
+        <CardContent variant="compact" className="mt-5">
+          <GuidedQuestionsEditor />
+        </CardContent>
       </Card>
     </div>
   )

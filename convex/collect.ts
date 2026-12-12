@@ -4,6 +4,7 @@ import { ConvexError, v } from "convex/values"
 import { components, internal } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
 import { type MutationCtx, mutation, query } from "./_generated/server"
+import { publicBranding } from "./branding"
 import { findProject } from "./lib/access"
 import { submissionFields, vThankYou } from "./schema"
 import { emailConfig } from "./submissionEmails"
@@ -55,8 +56,15 @@ export const getForm = query({
       return { status: "paused", project: { name: project.name } } as const
     }
     return {
+      branding: project.branding
+        ? await publicBranding(ctx, project)
+        : undefined,
       status: "ok",
-      project: { name: project.name, prompt: project.prompt },
+      project: {
+        name: project.name,
+        prompt: project.prompt,
+        guidedQuestions: project.guidedQuestions,
+      },
     } as const
   },
 })
@@ -73,7 +81,7 @@ export const generateAvatarUploadUrl = mutation({
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024
 
-/** An uploaded image that no testimonial uses yet, so one can't take another's photo. */
+/** An avatar must be unused by other testimonials and project logos. */
 async function requireFreshAvatar(ctx: MutationCtx, storageId: Id<"_storage">) {
   const file = await ctx.db.system.get("_storage", storageId)
   if (
@@ -87,7 +95,11 @@ async function requireFreshAvatar(ctx: MutationCtx, storageId: Id<"_storage">) {
     .query("testimonials")
     .withIndex("by_avatar", (q) => q.eq("avatarStorageId", storageId))
     .first()
-  if (owner !== null) {
+  const logo = await ctx.db
+    .query("projects")
+    .withIndex("by_logo", (q) => q.eq("branding.logoStorageId", storageId))
+    .first()
+  if (owner !== null || logo !== null) {
     throw new ConvexError("Please upload your picture again")
   }
 }
@@ -117,6 +129,13 @@ export const submit = mutation({
       ...submission,
       avatarStorageId: args.avatarStorageId,
     })
+    await ctx
+      .runMutation(internal.webhooks.enqueue, {
+        projectId: project._id,
+        testimonialId,
+        type: "testimonial.submitted",
+      })
+      .catch(() => console.error("Could not queue submission webhook"))
     if (project.submissionEmails !== false && emailConfig()) {
       await ctx.scheduler.runAfter(0, internal.submissionEmails.notifyOwner, {
         testimonialId,
