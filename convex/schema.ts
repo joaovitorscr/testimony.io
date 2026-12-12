@@ -26,6 +26,14 @@ export const submissionFields = {
   text: v.string(),
 }
 
+export const sheetResult = v.object({
+  at: v.number(),
+  outcome: v.union(
+    v.object({ added: v.number(), skipped: v.number() }),
+    v.object({ error: v.string() })
+  ),
+})
+
 export const permissionStatus = v.union(
   v.literal("waiting"),
   v.literal("accepted"),
@@ -97,6 +105,23 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_project_and_user", ["projectId", "userId"]),
+
+  sheetSources: defineTable({
+    projectId: v.id("projects"),
+    url: v.string(),
+    permissionConfirmedBy: v.id("users"),
+    confirmedAt: v.number(),
+    scheduled: v.optional(v.id("_scheduled_functions")),
+    runId: v.optional(v.string()),
+    nextSyncAt: v.optional(v.number()),
+    lastResult: v.optional(sheetResult),
+  }).index("by_project", ["projectId"]),
+
+  sheetImports: defineTable({
+    projectId: v.id("projects"),
+    fingerprint: v.string(),
+    testimonialId: v.id("testimonials"),
+  }).index("by_project_fingerprint", ["projectId", "fingerprint"]),
 
   permissionRequests: defineTable({
     projectId: v.id("projects"),

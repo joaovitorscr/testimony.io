@@ -258,7 +258,9 @@ an archived testimonial removes its linked request too.
 
 ### Moving written testimonials by CSV
 
-Members open **CSV** in the Testimonials header. The template and export use
+Members open **CSV** in the Testimonials header. Owners see **CSV & Sheets**
+and can set up [hourly Google Sheets imports](./google-sheets.md).
+The template and export use
 UTF-8 with the following comma-separated header and column order.
 
 ```csv
