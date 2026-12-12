@@ -117,6 +117,13 @@ export const submit = mutation({
       ...submission,
       avatarStorageId: args.avatarStorageId,
     })
+    await ctx
+      .runMutation(internal.webhooks.enqueue, {
+        projectId: project._id,
+        testimonialId,
+        type: "testimonial.submitted",
+      })
+      .catch(() => console.error("Could not queue submission webhook"))
     if (project.submissionEmails !== false && emailConfig()) {
       await ctx.scheduler.runAfter(0, internal.submissionEmails.notifyOwner, {
         testimonialId,

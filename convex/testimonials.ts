@@ -1,6 +1,7 @@
 import { paginationOptsValidator } from "convex/server"
 import { ConvexError, v } from "convex/values"
 
+import { internal } from "./_generated/api"
 import type { Doc, Id } from "./_generated/dataModel"
 import {
   type MutationCtx,
@@ -433,6 +434,18 @@ export const setStatus = mutation({
       status,
       featured: status === "approved" ? testimonial.featured : undefined,
     })
+    if ((testimonial.status === "approved") !== (status === "approved")) {
+      await ctx
+        .runMutation(internal.webhooks.enqueue, {
+          projectId: testimonial.projectId,
+          testimonialId: id,
+          type:
+            status === "approved"
+              ? "testimonial.approved"
+              : "testimonial.unpublished",
+        })
+        .catch(() => console.error("Could not queue moderation webhook"))
+    }
     return null
   },
 })

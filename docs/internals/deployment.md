@@ -62,6 +62,9 @@ including the recipient address. To clear older records, run
 This removes records older than 30 days by default, including their
 deduplication keys.
 
+Owners can configure [project webhooks](./webhooks.md) in Settings for public
+submissions, approvals and unpublishing, even when email is disabled.
+
 ## Local development
 
 ```bash
