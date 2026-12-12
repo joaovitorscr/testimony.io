@@ -96,11 +96,13 @@ describe("public widget", () => {
       widgetId,
       settings: { ...DEFAULT_WIDGET_SETTINGS, order: "oldest" },
     })
-    await expect(
-      backend.query(api.widgets.getPublic, { widgetId })
-    ).resolves.toMatchObject({
+    const widget = await backend.query(api.widgets.getPublic, { widgetId })
+    expect(widget).toMatchObject({
       testimonials: [{ customerName: "First" }, { customerName: "Second" }],
     })
+    await expect(
+      backend.query(api.widgets.getWall, { slug: "acme" })
+    ).resolves.toStrictEqual({ projectName: "Acme", ...widget })
   })
 
   test.each(["newest", "oldest"] as const)(
@@ -188,5 +190,69 @@ describe("public widget", () => {
         settings: DEFAULT_WIDGET_SETTINGS,
       })
     ).rejects.toThrow("Project not found")
+  })
+})
+
+describe("public wall", () => {
+  test("distinguishes an unknown slug from an empty project", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { slug } = await acmeProject(backend)
+
+    await expect(
+      backend.query(api.widgets.getWall, { slug: "unknown" })
+    ).resolves.toStrictEqual({ status: "not-found" })
+    await expect(
+      backend.query(api.widgets.getWall, { slug })
+    ).resolves.toStrictEqual({
+      status: "ok",
+      projectName: "Acme",
+      settings: DEFAULT_WIDGET_SETTINGS,
+      testimonials: [],
+    })
+  })
+
+  test("keeps the public link after a rename or pause and excludes private fields", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, projectId, slug } = await acmeProject(backend)
+    await backend.mutation(api.collect.submit, review)
+    const { page } = await owner.as.query(api.testimonials.list, {
+      projectId,
+      status: "pending",
+      paginationOpts: { numItems: 1, cursor: null },
+    })
+    const { _id, _creationTime } = only(page)
+    await owner.as.mutation(api.testimonials.setStatus, {
+      id: _id,
+      status: "approved",
+    })
+    await owner.as.mutation(api.projects.rename, {
+      projectId,
+      name: "Acme Labs",
+    })
+    await owner.as.mutation(api.projects.updateCollection, {
+      projectId,
+      isCollecting: false,
+      prompt: "Tell us about your experience",
+    })
+
+    await expect(
+      backend.query(api.widgets.getWall, { slug })
+    ).resolves.toStrictEqual({
+      status: "ok",
+      projectName: "Acme Labs",
+      settings: DEFAULT_WIDGET_SETTINGS,
+      testimonials: [
+        {
+          _id,
+          _creationTime,
+          customerName: review.customerName,
+          text: review.text,
+          rating: review.rating,
+          avatarUrl: null,
+        },
+      ],
+    })
   })
 })
