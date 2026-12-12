@@ -38,7 +38,7 @@ import { PendingQueueCard } from "./pending-queue-card"
 import { WidgetSnapshotCard } from "./widget-snapshot-card"
 
 type Counts = FunctionReturnType<typeof api.testimonials.counts>
-type ApprovedTestimonial = Omit<Testimonial, "status" | "projectId">
+type ApprovedTestimonial = Omit<Testimonial, "status" | "projectId" | "tags">
 type Preview = FunctionReturnType<typeof api.testimonials.listApproved>
 
 interface RatingSummary {
@@ -149,7 +149,7 @@ function MetricsStrip({
         value={formatCappedCount(counts.approved, counts.cap)}
         detail={
           counts.approved > 0
-            ? "Live on your widget and API"
+            ? "Available for your widget"
             : "Nothing published yet"
         }
       />
@@ -518,7 +518,12 @@ function LiveDashboardOverview() {
   const preview = useQuery(
     api.testimonials.listApproved,
     widget
-      ? { projectId: project._id, order: widget.order, snapshot: true }
+      ? {
+          projectId: project._id,
+          order: widget.order,
+          tagFilter: widget.tagFilter,
+          snapshot: true,
+        }
       : "skip"
   )
   const pending = useQuery(api.testimonials.list, {

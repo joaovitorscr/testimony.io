@@ -13,7 +13,7 @@ export default async function DisplayPage({
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-8 lg:px-10">
         <PageHeading
           title="Display"
-          description="Choose how approved testimonials look on your public wall and in the widget."
+          description="Choose which approved testimonials appear on your wall and in the widget."
           actions={
             <Button variant="outline" asChild>
               <a

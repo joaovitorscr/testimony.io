@@ -9,6 +9,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { getInitials } from "@/lib/format"
 
+import { EditTags } from "./edit-tags"
+
 export type Testimonial = FunctionReturnType<
   typeof api.testimonials.list
 >["page"][number]
@@ -59,6 +61,16 @@ export function TestimonialCard({
           {testimonial.text}
         </blockquote>
 
+        {testimonial.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {testimonial.tags.map((tag) => (
+              <Badge key={tag} variant="outline" className="max-w-full">
+                <span className="truncate">{tag}</span>
+              </Badge>
+            ))}
+          </div>
+        )}
+
         <div className="mt-auto flex items-center gap-3 pt-1">
           <Avatar className="size-7">
             <AvatarImage src={testimonial.avatarUrl ?? undefined} alt="" />
@@ -94,6 +106,7 @@ export function TestimonialCard({
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border bg-panel/60 px-3 py-2">
+        <EditTags testimonial={testimonial} />
         {actions}
       </div>
     </article>

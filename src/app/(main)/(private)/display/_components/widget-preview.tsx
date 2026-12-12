@@ -97,15 +97,18 @@ function Segmented<Value extends string>({
 export function WidgetPreview({
   projectId,
   settings,
+  tagFilter,
 }: {
   projectId: Id<"projects">
   settings: WidgetSettings
+  tagFilter?: string
 }) {
   const approved = useQuery(api.testimonials.listApproved, {
     projectId,
     order: settings.order,
+    tagFilter,
   })
-  const isSample = approved?.length === 0
+  const isSample = !tagFilter && approved?.length === 0
   const [width, setWidth] = useState<Width>("desktop")
   const [pickedSurface, setPickedSurface] = useState<Surface | null>(null)
   const defaultSurface = useWidgetSurface(settings.theme)
@@ -170,6 +173,9 @@ export function WidgetPreview({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border/80 bg-card px-3.5 py-2">
         <p className="min-w-0 font-mono text-label tracking-wide text-muted-foreground">
           <span className="text-foreground">Widget preview</span>
+          {tagFilter && approved?.length === 0
+            ? " · no approved quotes with this tag"
+            : null}
           {isSample ? " · sample quotes until you approve one" : null}
         </p>
         <Segmented

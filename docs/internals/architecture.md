@@ -1,7 +1,7 @@
 # Architecture
 
 Testimony.io collects customer testimonials through one shareable link per
-project, lets the team approve them, and shows the approved ones in an
+project, lets the team approve them, and displays matching approvals in an
 embeddable widget, on a public Wall of Love or through a public JSON API.
 
 ## Stack
@@ -59,10 +59,11 @@ Defined in `convex/schema.ts`.
 | `projects`     | A product or site. `slug` is unique and fixed at creation; `isCollecting` and `prompt` drive `/c/<slug>`. |
 | `members`      | Who can access a project, with a role (`owner` or `member`).                                              |
 | `testimonials` | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
-| `widgets`      | One per project: display settings. Its id is the public key of the embed.                                 |
+| `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
+| `widgets`      | One per project. Its id is the public key of the embed. It stores display settings and an optional tag.  |
 
 A testimonial's `status` is `pending` until a member reviews it, then
-`approved` (shown publicly) or `archived` (kept, shown nowhere). The
+`approved` (eligible for display) or `archived` (kept, shown nowhere). The
 dashboard approves and archives. Undo restores the previous status. Only
 archived testimonials can be deleted. Members can feature or unfeature an
 approved testimonial. Archiving it or moving it back to pending clears the
@@ -85,8 +86,8 @@ Public functions are limited to what anonymous visitors need:
 - `collect.getForm`, `collect.generateAvatarUploadUrl`, and `collect.submit`,
   keyed by the project slug and refused while the project is paused.
 - `widgets.getPublic`, which returns only approved testimonials and display
-  settings. They are public by design, so any site may embed a widget or call
-  the public API, with no key or domain list. The widget id identifies a
+  settings. It excludes tag names and the filter. Any site may embed a widget
+  or call the public API, with no key or domain list. The widget id identifies a
   widget; it is not a secret.
 - `widgets.getWall` looks up the project by slug and adds only the project
   name to the same public widget data.
@@ -136,7 +137,7 @@ automatically and the preview shows them before they save.
 The dashboard shows the newest four pending submissions and the newest three
 approvals. The average covers rated testimonials among the newest 100 approvals.
 The widget snapshot requests the first two quotes in public display order
-separately. Featuring a quote leaves the average and recent approvals unchanged.
+separately. Tags and pins leave the average and recent approvals unchanged.
 Desktop sidebar state persists in the `sidebar_state` cookie and is read by the
 private layout.
 
@@ -190,17 +191,29 @@ records together. It fetches the next page near the end of the visible results
 and continues paging when the filtered results fit on screen. It only reports no
 matches after exhausting the tab.
 
+Members can edit up to 10 comma-separated tags per testimonial in any tab.
+Tags are lowercased, trimmed, limited to 32 characters and deduplicated after
+collapsing whitespace. Each assignment stores submission time, status
+and featured priority. Changes to the quote and its tag assignments happen
+in the same transaction. The member-only tag picker skips duplicates by
+seeking past each distinct tag in the project index.
+
 ### Embedding the widget
 
 The Display page edits the widget settings next to a live preview that uses
 the same renderer as the embed (`src/components/widgets/`). Underneath is the
 snippet: an iframe of `/embed/<widgetId>` and `public/embed.js`.
 
-The wall, embed, both previews and JSON API share `listPublic`. It reads featured
-approvals first, then fills the remaining slots with other approvals. Each group
-uses the widget's newest-first or oldest-first order. The index on project,
-status and `featured` lets a pin outside the first 100 enter the widget without
-scanning the project. Unfeatured quotes omit the field, including older records.
+Display defaults to all approvals. Selecting one tag saves `widgets.tagFilter`
+separately from appearance settings. A tag with no matches returns no quotes
+until an approval matches or a member clears the filter.
+
+The wall, embed, both previews and JSON API share `listPublic`. It selects
+approvals matching the saved tag, reads featured quotes first, and fills the
+remaining slots with other matches. Each group uses the widget's newest-first
+or oldest-first order. The tag and testimonial indexes both include status
+and featured priority before submission time, so a matching pin outside the
+first 100 enters the widget without scanning the project.
 
 - `/embed/<widgetId>` is a Server Component under the `(embed)` route group
   with its own minimal root layout. It is statically cached per widget and
@@ -220,7 +233,7 @@ scanning the project. Unfeatured quotes omit the field, including older records.
 
 Display links to `/wall/<slug>`, a standalone page with the project name and
 the same cards, settings and 60-second revalidation as the embed. It shows
-an empty message until the first approval. Unknown slugs return 404. Renaming
+an empty message when no approvals match. Unknown slugs return 404. Renaming
 the project keeps the link stable, and pausing collection leaves the wall up.
 
 ### Public API (v1)
@@ -251,8 +264,8 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
 ```
 
 - Approved testimonials only, at most 100, featured first and in the widget's
-  order within each group. No pagination or filters. An empty array means
-  the widget has nothing approved yet.
+  order within each group. The saved tag applies before the limit. There are no
+  caller-supplied filters or pagination. An empty array means no approvals match.
 - Optional fields are always present and `null` when blank. `avatarUrl` is an
   opaque Convex storage URL: it can change, and stops working once the
   testimonial is deleted, so don't copy it into another store.
@@ -283,7 +296,7 @@ Revisit one only with a concrete user need.
 - **The slug never changes.** It is the collection link, so a rename that
   changed it would break every link already sent.
 - **Moderation and display order are separate.** `status` controls whether a
-  quote is public. Featuring only changes its priority for display. The
+  quote is eligible. Tags narrow the selection and pins set priority. The
   review queue stays chronological so a pin leaves the card in place.
 - **No domain allow-list, no publishable key.** Approved testimonials are
   public by design. Referer and Origin checks only bind browsers, broke

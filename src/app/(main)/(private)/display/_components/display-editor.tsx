@@ -77,8 +77,12 @@ function Editor({ widget }: { widget: Doc<"widgets"> }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-        <WidgetConfigurator widgetId={widget._id} form={form} />
-        <WidgetPreview projectId={widget.projectId} settings={settings} />
+        <WidgetConfigurator widget={widget} form={form} />
+        <WidgetPreview
+          projectId={widget.projectId}
+          settings={settings}
+          tagFilter={widget.tagFilter}
+        />
       </div>
       <InstallSnippet widgetId={widget._id} />
     </div>

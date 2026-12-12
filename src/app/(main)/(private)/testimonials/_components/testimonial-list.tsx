@@ -43,7 +43,7 @@ const EMPTY: Record<Status, { title: string; description: string }> = {
   },
   approved: {
     title: "Nothing approved yet",
-    description: "Approved testimonials are the ones your widget shows.",
+    description: "Approve a testimonial to make it available for your widget.",
   },
   archived: {
     title: "Nothing archived",

@@ -29,8 +29,8 @@ import type { Testimonial } from "./testimonial-card"
 type Status = Testimonial["status"]
 
 const DONE: Record<Status, string> = {
-  approved: "Approved. It joins your widget within about a minute.",
-  archived: "Archived. It leaves your widget within about a minute.",
+  approved: "Testimonial approved.",
+  archived: "Testimonial archived.",
   pending: "Moved back to pending.",
 }
 
@@ -118,7 +118,7 @@ export function TestimonialActions({
       await setFeatured({ id: testimonial._id, featured })
       toast.success(
         featured
-          ? "Featured testimonials appear first in your widget and API."
+          ? "Testimonial featured."
           : "This testimonial is no longer featured."
       )
     } catch {
