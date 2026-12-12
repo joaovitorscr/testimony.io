@@ -9,7 +9,13 @@ import {
   query,
 } from "./_generated/server"
 import { requireMember, trimToOptional } from "./lib/access"
-import { COLLECT_LIMITS } from "./lib/collect"
+import {
+  COLLECT_LIMITS,
+  importRowError,
+  MAX_IMPORT_ROWS,
+  submissionError,
+  type Submission,
+} from "./lib/collect"
 import { submissionFields, vStatus } from "./schema"
 
 export const experimental_reuseContext = true
@@ -17,30 +23,18 @@ export const experimental_reuseContext = true
 const PUBLIC_LIMIT = 100
 const submission = v.object(submissionFields)
 
-export function pendingSubmission(args: typeof submission.type) {
-  const customerName = args.customerName.trim()
-  const text = args.text.trim()
-  const { name, text: textLimits, detail } = COLLECT_LIMITS
-  if (customerName.length === 0 || customerName.length > name.max) {
-    throw new ConvexError("Please enter a name")
+export function pendingSubmission(args: Submission, rowNumber?: number) {
+  const error = rowNumber ? importRowError(args) : submissionError(args)
+  if (error) {
+    throw new ConvexError(rowNumber ? `Row ${rowNumber}: ${error}` : error)
   }
-  if (text.length < textLimits.min || text.length > textLimits.max) {
-    throw new ConvexError(
-      `Testimonial must be between ${textLimits.min} and ${textLimits.max} characters`
-    )
-  }
-  if (
-    args.rating !== undefined &&
-    (!Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5)
-  ) {
-    throw new ConvexError("Rating must be between 1 and 5")
-  }
+  const { detail } = COLLECT_LIMITS
   return {
-    customerName,
+    customerName: args.customerName.trim(),
     customerCompany: trimToOptional(args.customerCompany, detail.max),
     customerTitle: trimToOptional(args.customerTitle, detail.max),
     rating: args.rating,
-    text,
+    text: args.text.trim(),
     status: "pending" as const,
   }
 }
@@ -72,6 +66,64 @@ export const addManual = mutation({
       manualEntry: { source, permissionConfirmedBy: userId },
     })
     return null
+  },
+})
+
+export const importCsv = mutation({
+  args: {
+    projectId: v.id("projects"),
+    rows: v.array(submission),
+    permissionConfirmed: v.boolean(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { projectId, rows, permissionConfirmed }) => {
+    const { userId } = await requireMember(ctx, projectId)
+    if (!permissionConfirmed) {
+      throw new ConvexError(
+        "Confirm you have permission to publish every testimonial"
+      )
+    }
+    if (!rows.length || rows.length > MAX_IMPORT_ROWS) {
+      throw new ConvexError(
+        `Import between 1 and ${MAX_IMPORT_ROWS} testimonials at a time`
+      )
+    }
+    for (const [index, row] of rows.entries()) {
+      await ctx.db.insert("testimonials", {
+        projectId,
+        ...pendingSubmission(row, index + 2),
+        manualEntry: { permissionConfirmedBy: userId },
+      })
+    }
+    return null
+  },
+})
+
+export const exportPage = query({
+  args: { projectId: v.id("projects"), cursor: v.union(v.string(), v.null()) },
+  returns: v.object({
+    rows: v.array(submission),
+    next: v.union(v.string(), v.null()),
+  }),
+  handler: async (ctx, { projectId, cursor }) => {
+    await requireMember(ctx, projectId)
+    const result = await ctx.db
+      .query("testimonials")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .order("desc")
+      .paginate({ cursor, numItems: 100 })
+    return {
+      rows: result.page.map(
+        ({ text, customerName, customerTitle, customerCompany, rating }) => ({
+          text,
+          customerName,
+          customerTitle,
+          customerCompany,
+          rating,
+        })
+      ),
+      next: result.isDone ? null : result.continueCursor,
+    }
   },
 })
 

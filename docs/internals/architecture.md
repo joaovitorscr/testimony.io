@@ -108,7 +108,7 @@ URL and the public collection link stable.
 | Page         | Route                           | What it does                                                                |
 | ------------ | ------------------------------- | --------------------------------------------------------------------------- |
 | Dashboard    | `/projects/<slug>`              | Project metrics, inline pending review, collection link and widget preview. |
-| Testimonials | `/projects/<slug>/testimonials` | Add written feedback and review pending, approved and archived submissions. |
+| Testimonials | `/projects/<slug>/testimonials` | Add, import, export and review written testimonials.                        |
 | Collect      | `/projects/<slug>/collect`      | Share the form, pause submissions or change the question.                   |
 | Display      | `/projects/<slug>/display`      | Manage widgets, open the public wall and copy each embed or API URL.        |
 | Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage new testimonial emails.            |
@@ -194,6 +194,41 @@ Only public submissions trigger owner emails.
 Members can see the source on the review card. The public widget, wall,
 individual links and API receive only the fields selected by
 `publicTestimonial`, even after approval.
+
+### Moving written testimonials by CSV
+
+Members open **CSV** in the Testimonials header. The template and export use
+UTF-8 with the following comma-separated header and column order.
+
+```csv
+quote,name,title,company,rating
+"The team said ""yes"", and we shipped.",Renée Li,Designer,"Oak, Inc.",5
+"An easy first week.
+I could start on day one.",Sam Lee,,,
+```
+
+Keep all five columns. Use double quotes around commas, line breaks or double
+quotes and double each embedded quote. Outer whitespace is trimmed. A quote
+takes 10–5,000 characters and a name takes 1–100. Title and company are
+optional with up to 100 characters each. Leave rating blank or use an integer
+from 1 through 5. Error messages count CSV records starting with the header
+as row 1, so a multiline quote counts as one row.
+
+The browser checks the file (up to 250 testimonials and 2 MiB) and shows a
+count before asking for publication permission for every row. Split larger
+files into batches with the same header. `testimonials.importCsv` checks
+membership, permission and each row again. One mutation adds the entire
+batch as pending manual entries or saves nothing. Each import creates new
+records, even for previously imported quotes. No owner email is scheduled.
+
+`testimonials.exportPage` checks membership on every page and reads the
+project's creation-time index newest first, across all statuses regardless
+of the selected tab or search. It returns only the five fields above. The
+browser follows the cursors to the end and downloads a UTF-8 file with a BOM.
+To keep spreadsheet formulas as text, export prefixes formula-like text
+(including leading `=`, `+`, `-` or `@`) and literal leading apostrophes
+with an apostrophe. Import reverses that escape. Double a leading apostrophe
+in a hand-written file if it would otherwise escape a formula or apostrophe.
 
 ### Reviewing
 
