@@ -171,7 +171,12 @@ The examples only replace the overview. Navigation stays in the project named in
 
 1. A member shares the project's link, `/c/<slug>`, from the Collect page (or
    the first-run state of the Testimonials page). It takes any number of
-   submissions.
+   submissions. **Embed form** beside the link shows copyable HTML for
+   the same page at `/c/<slug>?embed=1`. It drops the full-page spacing and
+   minimum height so the iframe can shrink after submission. Forms and display
+   widgets share `public/embed.js`, which checks the origin and sending
+   window before resizing. With the script omitted, the iframe scrolls at
+   its initial height. The form itself needs JavaScript to submit.
 2. `src/app/(main)/(public)/c/[slug]/page.tsx` loads `collect.getForm`: the
    project name and the question to ask, or a "not found" or "paused" page.
    On Collect, members can turn on **Guided questions** below the main
@@ -500,7 +505,7 @@ src/
   components/           App components; components/ui is vendored shadcn
   hooks/, lib/          Client hooks and setup
   proxy.ts              Sign-in redirects and token refresh
-public/embed.js         Resizes widget iframes on the embedding site
+public/embed.js         Resizes widget and collection iframes on the embedding site
 scripts/                CI helpers
 ```
 

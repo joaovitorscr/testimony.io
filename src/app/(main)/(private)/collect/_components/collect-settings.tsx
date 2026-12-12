@@ -3,14 +3,17 @@
 import { api } from "@convex/_generated/api"
 import { COLLECT_LIMITS, DEFAULT_PROMPT } from "@convex/lib/collect"
 import { useMutation } from "convex/react"
+import { CodeXmlIcon } from "lucide-react"
 import { useEffect, useOptimistic, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { useDebouncedCallback } from "use-debounce"
 
 import { BrandingSettings } from "@/app/(main)/(private)/collect/_components/branding-settings"
+import { CodeBlock } from "@/components/code-block"
 import { CollectionLink } from "@/components/collection-link"
 import { useProject } from "@/components/project-context"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -20,6 +23,11 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import {
   Field,
   FieldContent,
   FieldDescription,
@@ -28,6 +36,8 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { env } from "@/env"
+import { collectionEmbedSnippet } from "@/lib/collection-url"
 import { formatCharacterCount } from "@/lib/format"
 
 import { GuidedQuestionsEditor } from "./guided-questions-editor"
@@ -76,7 +86,35 @@ function CollectForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <CollectionLink />
+          <Collapsible>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="max-w-xl min-w-0 flex-[1_1_18rem]">
+                <CollectionLink />
+              </div>
+              <CollapsibleTrigger asChild>
+                <Button type="button" variant="outline">
+                  <CodeXmlIcon data-icon="inline-start" />
+                  Embed form
+                </Button>
+              </CollapsibleTrigger>
+            </div>
+            <CollapsibleContent>
+              <div className="flex flex-col gap-3 pt-4">
+                <CardDescription>
+                  Paste this HTML where you want the form to appear. The script
+                  adjusts the height as people fill it out.
+                </CardDescription>
+                <CodeBlock
+                  code={collectionEmbedSnippet(
+                    env.NEXT_PUBLIC_APP_URL,
+                    project.slug
+                  )}
+                  label="form embed code"
+                  filename="index.html"
+                />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </CardContent>
       </Card>
 

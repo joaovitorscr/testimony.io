@@ -11,16 +11,12 @@ import {
 } from "@/components/ui/input-group"
 import { env } from "@/env"
 import { useCopy } from "@/hooks/use-copy"
-
-/** The active project's public collection URL. */
-function useCollectionUrl() {
-  const { project } = useProject()
-  return `${env.NEXT_PUBLIC_APP_URL}/c/${project.slug}`
-}
+import { collectionUrl } from "@/lib/collection-url"
 
 /** The project's shareable collection link, with copy and open buttons. */
 export function CollectionLink({ id = "collection-link" }: { id?: string }) {
-  const url = useCollectionUrl()
+  const { project } = useProject()
+  const url = collectionUrl(env.NEXT_PUBLIC_APP_URL, project.slug)
   const { copied, copy } = useCopy()
 
   return (

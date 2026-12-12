@@ -1,6 +1,8 @@
 import { PauseIcon, SearchXIcon } from "lucide-react"
 
+import { EmbedResize } from "@/components/embed-resize"
 import { Badge } from "@/components/ui/badge"
+import { cn } from "@/lib/utils"
 
 const STATUS = {
   "not-found": {
@@ -21,18 +23,25 @@ const STATUS = {
   },
 } as const
 
-/** Full-page message for a collection page that can't take a testimonial. */
+/** Message for a collection page that can't take a testimonial. */
 export function CollectStatus({
+  embedded,
   status,
   projectName,
 }: {
+  embedded: boolean
   status: keyof typeof STATUS
   projectName?: string
 }) {
   const { Icon, tile, badge, title, description } = STATUS[status]
 
   return (
-    <main className="flex min-h-svh w-full items-center justify-center bg-background px-4 py-16">
+    <main
+      className={cn(
+        "flex w-full items-center justify-center bg-background",
+        !embedded && "min-h-svh px-4 py-16"
+      )}
+    >
       <div className="flex w-full max-w-lg flex-col gap-5 rounded-md border border-border/80 bg-card p-6 sm:p-8">
         <div className="flex items-center justify-between gap-4">
           <div
@@ -55,6 +64,7 @@ export function CollectStatus({
           <p className="text-sm/relaxed text-muted-foreground">{description}</p>
         </div>
       </div>
+      {embedded && <EmbedResize />}
     </main>
   )
 }

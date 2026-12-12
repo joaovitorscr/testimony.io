@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 
 /**
- * Reports the widget's height to the embedding page, where `public/embed.js`
+ * Reports the document's height to the embedding page, where `public/embed.js`
  * resizes the iframe to fit. Posts once on load, on every size change, and
  * when the script asks (it may load after the iframe).
  */
