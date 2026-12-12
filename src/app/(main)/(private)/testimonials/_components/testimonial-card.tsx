@@ -101,7 +101,9 @@ export function TestimonialCard({
             <p>
               {testimonial.customerConsent
                 ? "Customer gave permission for website use"
-                : "Added manually · Permission confirmed"}
+                : testimonial.manualEntry?.via === "googleSheets"
+                  ? "Imported from Google Sheets · Permission confirmed"
+                  : "Added manually · Permission confirmed"}
             </p>
             {source && (
               <p className="[overflow-wrap:anywhere]">

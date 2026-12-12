@@ -151,6 +151,7 @@ export default defineSchema({
     ),
     manualEntry: v.optional(
       v.object({
+        via: v.optional(v.literal("googleSheets")),
         source: v.optional(v.string()),
         permissionConfirmedBy: v.id("users"),
       })

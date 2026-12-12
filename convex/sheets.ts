@@ -217,7 +217,7 @@ export const finish = internalMutation({
       const testimonialId = await ctx.db.insert("testimonials", {
         projectId,
         ...pendingSubmission(row),
-        manualEntry: { source: "Google Sheets", permissionConfirmedBy },
+        manualEntry: { via: "googleSheets", permissionConfirmedBy },
       })
       await ctx.db.insert("sheetImports", {
         projectId,

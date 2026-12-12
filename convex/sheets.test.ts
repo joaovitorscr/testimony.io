@@ -168,7 +168,7 @@ test("hourly and manual syncs skip repeats, preserve reviews and record private 
   expect(ada).toMatchObject({
     status: "pending",
     manualEntry: {
-      source: "Google Sheets",
+      via: "googleSheets",
       permissionConfirmedBy: owner.userId,
     },
   })
