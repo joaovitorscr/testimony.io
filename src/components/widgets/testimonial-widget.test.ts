@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, test } from "vitest"
 
 import { TestimonialWidget } from "./testimonial-widget"
-import type { WidgetSettings, WidgetTestimonial } from "./types"
+import type { WidgetProps, WidgetSettings, WidgetTestimonial } from "./types"
 
 function quote(name: string, rating?: number): WidgetTestimonial {
   return {
@@ -22,7 +22,7 @@ const quotes = [quote("Pinned", 4), quote("Unrated"), quote("Newest", 5)]
 function render(
   layout: WidgetSettings["layout"],
   testimonials = quotes,
-  settings: Partial<WidgetSettings> = {}
+  settings: Partial<WidgetProps["settings"]> = {}
 ) {
   return renderToStaticMarkup(
     createElement(TestimonialWidget, {
@@ -52,6 +52,15 @@ describe("widget layouts", () => {
       expect(html.match(/tm-stars/gu)).toHaveLength(2)
     }
   )
+
+  test("hosted walls load avatars directly without the app image optimizer", () => {
+    const avatarUrl = "https://fixture.convex.cloud/api/storage/avatar"
+    const html = render("grid", [{ ...quote("Grace"), avatarUrl }], {
+      directAvatars: true,
+    })
+    expect(html).toContain(`src="${avatarUrl}"`)
+    expect(html).not.toContain("/_next/image")
+  })
 
   test("single shows only the first match and respects visibility", () => {
     const html = render("single", quotes, {

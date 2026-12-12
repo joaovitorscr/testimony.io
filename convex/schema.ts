@@ -63,6 +63,20 @@ export const viewDays = v.array(
   v.object({ day: v.number(), count: v.number() })
 )
 
+export const dnsRecord = v.object({
+  type: v.union(v.literal("A"), v.literal("CNAME"), v.literal("TXT")),
+  name: v.string(),
+  value: v.string(),
+})
+
+export const domainStatus = v.union(
+  v.literal("ownership"),
+  v.literal("dns"),
+  v.literal("active"),
+  v.literal("error"),
+  v.literal("removing")
+)
+
 export default defineSchema({
   users: defineTable({
     name: v.optional(v.string()),
@@ -92,6 +106,18 @@ export default defineSchema({
   })
     .index("by_slug", ["slug"])
     .index("by_logo", ["branding.logoStorageId"]),
+
+  domains: defineTable({
+    projectId: v.id("projects"),
+    hostname: v.string(),
+    proof: v.string(),
+    status: domainStatus,
+    records: v.array(dnsRecord),
+    attachedTo: v.optional(v.string()),
+    startedAt: v.optional(v.number()),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_hostname", ["hostname"]),
 
   webhooks: defineTable({
     projectId: v.id("projects"),

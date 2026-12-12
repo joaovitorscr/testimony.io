@@ -9,9 +9,11 @@ import { getInitials } from "@/lib/format"
 export function WidgetAvatar({
   name,
   url,
+  unoptimized,
 }: {
   name: string
   url: string | null
+  unoptimized?: boolean
 }) {
   const [failed, setFailed] = useState(false)
 
@@ -22,6 +24,7 @@ export function WidgetAvatar({
       ) : (
         <Image
           src={url}
+          unoptimized={unoptimized}
           alt=""
           width={32}
           height={32}

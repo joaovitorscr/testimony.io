@@ -10,6 +10,9 @@ pushes the Convex functions to production, sets `NEXT_PUBLIC_CONVEX_URL`, then
 builds Next.js. The Vercel project needs `CONVEX_DEPLOY_KEY` (a production
 deploy key) and `NEXT_PUBLIC_APP_URL`.
 
+For optional Vercel aliases on the collection form and Wall of Love, see
+[Custom domains](./custom-domains.md).
+
 ## Environment variables
 
 | Where                 | Variable                                             | Purpose                                                            |
