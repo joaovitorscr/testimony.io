@@ -64,6 +64,7 @@ function makePending(
     _creationTime: creationTime,
     projectId: FIXTURE_PROJECT_ID,
     status: "pending",
+    tags: [],
     ...data,
   }
 }

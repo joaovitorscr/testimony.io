@@ -256,3 +256,282 @@ describe("public wall", () => {
     })
   })
 })
+
+describe("widget tag filter", () => {
+  test("filters out unrelated pins and promotes matching pins before the cap", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, projectId, widgetId } = await projectWithWidget(backend)
+    const tagFilter = "homepage"
+    const ids = await backend.run(async (ctx) => {
+      const rows = []
+      for (let i = 0; i < 102; i++) {
+        rows.push(
+          await ctx.db.insert("testimonials", {
+            projectId,
+            customerName: String(i),
+            text: review.text,
+            status: "approved",
+          })
+        )
+      }
+      return rows
+    })
+    await owner.as.mutation(api.testimonials.setFeatured, {
+      id: ids[101],
+      featured: true,
+    })
+    for (const id of ids) {
+      await owner.as.mutation(api.testimonials.setTags, {
+        id,
+        tags: [id === ids[101] ? "other" : tagFilter],
+      })
+    }
+    await owner.as.mutation(api.testimonials.setFeatured, {
+      id: ids[0],
+      featured: true,
+    })
+    await owner.as.mutation(api.widgets.setTagFilter, { widgetId, tagFilter })
+
+    const widget = await backend.query(api.widgets.getPublic, { widgetId })
+    assert(widget.status === "ok")
+    expect(widget.testimonials.map((quote) => quote._id)).toStrictEqual([
+      ids[0],
+      ...ids.slice(2, 101).reverse(),
+    ])
+    await expect(
+      backend.query(api.widgets.getWall, { slug: "acme" })
+    ).resolves.toStrictEqual({ projectName: "Acme", ...widget })
+    const args = { projectId, tagFilter, order: "newest" } as const
+    await expect(
+      owner.as.query(api.testimonials.listApproved, args)
+    ).resolves.toStrictEqual(widget.testimonials)
+    await expect(
+      owner.as.query(api.testimonials.listApproved, { ...args, snapshot: true })
+    ).resolves.toStrictEqual(widget.testimonials.slice(0, 2))
+
+    await owner.as.mutation(api.testimonials.setFeatured, {
+      id: ids[0],
+      featured: false,
+    })
+    const unpinned = await owner.as.query(api.testimonials.listApproved, args)
+    expect(unpinned.map((quote) => quote._id)).toStrictEqual(
+      ids.slice(1, 101).reverse()
+    )
+  })
+
+  test("selects matching approvals before the cap and keeps tags private", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, projectId, widgetId } = await projectWithWidget(backend)
+    const ids = await backend.run(async (ctx) => {
+      const rows = []
+      for (let i = 0; i < 103; i++) {
+        rows.push(
+          await ctx.db.insert("testimonials", {
+            projectId,
+            status: "approved",
+            customerName: String(i),
+            text: review.text,
+          })
+        )
+      }
+      return rows
+    })
+    for (const id of [ids[102], ids[0]]) {
+      await owner.as.mutation(api.testimonials.setTags, {
+        id,
+        tags: [" Home   Page ", "home page", "private"],
+      })
+    }
+    await expect(
+      owner.as.query(api.testimonials.listTags, { projectId })
+    ).resolves.toStrictEqual({
+      tags: ["home page", "private"],
+      hasMore: false,
+    })
+    for (const order of ["newest", "oldest"] as const) {
+      const settings = { ...DEFAULT_WIDGET_SETTINGS, order }
+      const tagFilter = "Home Page"
+      const preview = await owner.as.query(api.testimonials.listApproved, {
+        projectId,
+        order,
+        tagFilter,
+      })
+      expect(preview.map(({ customerName }) => customerName)).toStrictEqual(
+        order === "newest" ? ["102", "0"] : ["0", "102"]
+      )
+      await owner.as.mutation(api.widgets.setTagFilter, {
+        widgetId,
+        tagFilter: "Home Page",
+      })
+      await owner.as.mutation(api.widgets.updateSettings, {
+        widgetId,
+        settings,
+      })
+      const result = await backend.query(api.widgets.getPublic, { widgetId })
+      expect(result).toStrictEqual({
+        status: "ok",
+        settings,
+        testimonials: preview,
+      })
+      await expect(
+        backend.query(api.widgets.getWall, { slug: "acme" })
+      ).resolves.toStrictEqual({ projectName: "Acme", ...result })
+      expect(JSON.stringify(result)).not.toMatch(/home page|private/iu)
+      expect(preview[0]).not.toHaveProperty("tags")
+    }
+    await owner.as.mutation(api.widgets.setTagFilter, {
+      widgetId,
+      tagFilter: null,
+    })
+    const unfiltered = await backend.query(api.widgets.getPublic, { widgetId })
+    expect(unfiltered).toHaveProperty("testimonials.length", 100)
+  })
+
+  test("pages through distinct tags independently of the review queue", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, projectId } = await projectWithWidget(backend)
+    const names = Array.from({ length: 51 }, (_, index) => `tag-${100 + index}`)
+    for (let start = 0; start < names.length; start += 10) {
+      const id = await backend.run(async (ctx) =>
+        ctx.db.insert("testimonials", {
+          projectId,
+          status: "pending",
+          customerName: "Ada",
+          text: review.text,
+        })
+      )
+      await owner.as.mutation(api.testimonials.setTags, {
+        id,
+        tags: names.slice(start, start + 10),
+      })
+    }
+    const page = await owner.as.query(api.testimonials.listTags, { projectId })
+    expect(page).toStrictEqual({ tags: names.slice(0, 50), hasMore: true })
+    await expect(
+      owner.as.query(api.testimonials.listTags, {
+        projectId,
+        after: page.tags.at(-1),
+      })
+    ).resolves.toStrictEqual({ tags: names.slice(50), hasMore: false })
+  })
+
+  test("tracks approval, retagging and deletion without falling back to all quotes", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, projectId, widgetId } = await projectWithWidget(backend)
+    const member = await signInAs(backend)
+    await backend.run(async (ctx) => {
+      await ctx.db.insert("members", {
+        projectId,
+        userId: member.userId,
+        role: "member",
+      })
+      await ctx.db.insert("testimonials", {
+        projectId,
+        status: "approved",
+        customerName: "Other",
+        text: review.text,
+      })
+    })
+    await backend.mutation(api.collect.submit, review)
+    const list = async () =>
+      member.as.query(api.testimonials.list, {
+        projectId,
+        status: "pending",
+        paginationOpts: { numItems: 10, cursor: null },
+      })
+    const id = only((await list()).page)._id
+    const setTags = async (tags: string[]) =>
+      member.as.mutation(api.testimonials.setTags, { id, tags })
+    const publicQuotes = async () => {
+      const result = await backend.query(api.widgets.getPublic, { widgetId })
+      if (result.status !== "ok") {
+        throw new Error("Expected the project widget")
+      }
+      return result.testimonials
+    }
+    await setTags(["Example"])
+    expect(only((await list()).page).tags).toStrictEqual(["example"])
+    await member.as.mutation(api.widgets.setTagFilter, {
+      widgetId,
+      tagFilter: "example",
+    })
+    await expect(publicQuotes()).resolves.toStrictEqual([])
+    await member.as.mutation(api.testimonials.setStatus, {
+      id,
+      status: "approved",
+    })
+    await expect(publicQuotes()).resolves.toMatchObject([{ _id: id }])
+    await setTags([])
+    await expect(publicQuotes()).resolves.toStrictEqual([])
+    await setTags(["example"])
+    await expect(publicQuotes()).resolves.toMatchObject([{ _id: id }])
+    await member.as.mutation(api.testimonials.setStatus, {
+      id,
+      status: "archived",
+    })
+    await expect(publicQuotes()).resolves.toStrictEqual([])
+    await member.as.mutation(api.testimonials.remove, { id })
+    await expect(
+      owner.as.query(api.testimonials.listTags, { projectId })
+    ).resolves.toStrictEqual({ tags: [], hasMore: false })
+  })
+
+  test("scopes tag names and changes to members of the owning project", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, projectId, widgetId } = await projectWithWidget(backend)
+    const stranger = await signInAs(backend)
+    const other = await stranger.as.mutation(api.projects.create, {
+      name: "Other",
+      slug: "other",
+    })
+    const id = await backend.run(async (ctx) =>
+      ctx.db.insert("testimonials", {
+        projectId: other,
+        status: "approved",
+        customerName: "Other",
+        text: review.text,
+      })
+    )
+    await expect(
+      owner.as.mutation(api.testimonials.setTags, { id, tags: ["private"] })
+    ).rejects.toThrow("Project not found")
+    await expect(
+      owner.as.query(api.testimonials.listTags, { projectId: other })
+    ).rejects.toThrow("Project not found")
+    for (const tags of [
+      [" "],
+      ["one,two"],
+      ["a".repeat(33)],
+      Array.from({ length: 11 }, (_, i) => String(i)),
+    ]) {
+      await expect(
+        stranger.as.mutation(api.testimonials.setTags, { id, tags })
+      ).rejects.toThrow("Use")
+    }
+    await expect(
+      stranger.as.mutation(api.widgets.setTagFilter, {
+        widgetId,
+        tagFilter: "private",
+      })
+    ).rejects.toThrow("Project not found")
+    await stranger.as.mutation(api.testimonials.setTags, {
+      id,
+      tags: ["private"],
+    })
+    await expect(
+      owner.as.query(api.testimonials.listTags, { projectId })
+    ).resolves.toMatchObject({ tags: [] })
+    await owner.as.mutation(api.widgets.setTagFilter, {
+      widgetId,
+      tagFilter: "private",
+    })
+    await expect(
+      backend.query(api.widgets.getPublic, { widgetId })
+    ).resolves.toMatchObject({ testimonials: [] })
+  })
+})

@@ -1,7 +1,7 @@
 "use client"
 
 import { api } from "@convex/_generated/api"
-import type { Id } from "@convex/_generated/dataModel"
+import type { Doc } from "@convex/_generated/dataModel"
 import { useMutation } from "convex/react"
 import {
   ArrowDownIcon,
@@ -19,6 +19,7 @@ import { useDebouncedCallback } from "use-debounce"
 
 import type { WidgetSettings } from "@/components/widgets/types"
 
+import { TagFilter } from "./tag-filter"
 import {
   type ChoiceOption,
   ChoiceField,
@@ -104,12 +105,13 @@ const themePresets: ThemePreset[] = [
 
 /** Widget settings form. Every change is saved after a short pause. */
 export function WidgetConfigurator({
-  widgetId,
+  widget,
   form,
 }: {
-  widgetId: Id<"widgets">
+  widget: Doc<"widgets">
   form: UseFormReturn<WidgetSettings>
 }) {
+  const widgetId = widget._id
   const updateSettings = useMutation(api.widgets.updateSettings)
 
   const save = useDebouncedCallback(async (settings: WidgetSettings) => {
@@ -151,13 +153,14 @@ export function WidgetConfigurator({
       </p>
 
       <SettingsSection
-        title="Layout"
-        description="Featured quotes come first. The order applies within each group."
+        title="Testimonials"
+        description="Matching featured quotes come first on your wall, widget and API."
       >
+        <TagFilter widget={widget} />
         <ChoiceField
           control={control}
           name="layout"
-          legend="Arrangement"
+          legend="Layout"
           options={layoutOptions}
         />
         <ChoiceField

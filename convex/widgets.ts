@@ -1,10 +1,10 @@
 import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, type QueryCtx, query } from "./_generated/server";
+import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { findProject, requireMember } from "./lib/access";
 import { widgetSettingsFields } from "./schema";
-import { listPublic } from "./testimonials";
+import { listPublic, normalizeTag } from "./testimonials";
 
 export const experimental_reuseContext = true;
 
@@ -34,15 +34,31 @@ export const get = query({
   },
 });
 
+async function requireWidgetMember(ctx: MutationCtx, widgetId: Id<"widgets">) {
+  const widget = await ctx.db.get("widgets", widgetId);
+  if (widget === null) {
+    throw new ConvexError("Widget not found");
+  }
+  await requireMember(ctx, widget.projectId);
+}
+
+export const setTagFilter = mutation({
+  args: { widgetId: v.id("widgets"), tagFilter: v.union(v.string(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { widgetId, tagFilter }) => {
+    await requireWidgetMember(ctx, widgetId);
+    await ctx.db.patch("widgets", widgetId, {
+      tagFilter: tagFilter === null ? undefined : normalizeTag(tagFilter),
+    });
+    return null;
+  },
+});
+
 export const updateSettings = mutation({
   args: { widgetId: v.id("widgets"), settings: vSettings },
   returns: v.null(),
   handler: async (ctx, { widgetId, settings }) => {
-    const widget = await ctx.db.get("widgets", widgetId);
-    if (widget === null) {
-      throw new ConvexError("Widget not found");
-    }
-    await requireMember(ctx, widget.projectId);
+    await requireWidgetMember(ctx, widgetId);
     if (!/^#[\da-f]{6}$/iu.test(settings.accentColor)) {
       throw new ConvexError(`Invalid color: ${settings.accentColor}`);
     }
@@ -56,7 +72,9 @@ async function publicWidget(ctx: QueryCtx, widget: Doc<"widgets">) {
   return {
     status: "ok",
     settings: { layout, order, theme, accentColor, showRating, showAvatar },
-    testimonials: await listPublic(ctx, widget.projectId, order),
+    testimonials: await listPublic(ctx, widget.projectId, order, {
+      tagFilter: widget.tagFilter,
+    }),
   } as const;
 }
 
