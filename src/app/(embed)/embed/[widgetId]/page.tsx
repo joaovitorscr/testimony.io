@@ -1,9 +1,9 @@
 import { api } from "@convex/_generated/api"
 
+import { EmbedResize } from "@/components/embed-resize"
 import { TestimonialWidget } from "@/components/widgets/testimonial-widget"
 import { publicWidgetClient } from "@/lib/public-widget"
 
-import { EmbedResize } from "./embed-resize"
 import { EmbedView } from "./embed-view"
 
 export const revalidate = 60
