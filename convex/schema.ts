@@ -34,6 +34,7 @@ export default defineSchema({
     slug: v.string(),
     ownerId: v.id("users"),
     isCollecting: v.boolean(),
+    submissionEmails: v.optional(v.boolean()),
     prompt: v.optional(v.string()),
   }).index("by_slug", ["slug"]),
 

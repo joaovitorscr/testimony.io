@@ -20,6 +20,7 @@ deploy key) and `NEXT_PUBLIC_APP_URL`.
 | Convex                | `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET` | Google OAuth app                                                   |
 | Convex                | `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET` | GitHub OAuth app                                                   |
 | Convex                | `SITE_URL`                                           | Comma-separated frontend origins allowed as OAuth redirect targets |
+| Convex (optional)     | `RESEND_API_KEY`, `RESEND_FROM`                      | Sending key and sender address for new testimonial emails          |
 | Convex (dev only)     | `AUTH_DEV_PASSWORD`                                  | `true` turns on email + password sign-in. Never set it on prod     |
 
 `convex/convex.config.ts` declares the Convex variables; a deploy fails while a
@@ -37,6 +38,29 @@ these callback URLs, using the deployment's `CONVEX_SITE_URL`
 Set `SITE_URL` to every origin the app runs on, for example
 `https://testimony-io.vercel.app` on production and `http://localhost:3000` on
 the dev deployment.
+
+## Submission emails
+
+Leave the Resend variables unset for ordinary development. Collection works
+without them. `pnpm test convex/submissionEmails.test.ts` exercises delivery
+with an in-memory backend and a fake transport.
+
+To enable delivery, verify a sending domain in Resend and create a sending
+key for it. Set `RESEND_API_KEY` and `RESEND_FROM` (for example,
+`Testimony <notifications@example.com>`) on the Convex deployment. Put the
+canonical dashboard origin first in `SITE_URL` so review and settings links
+open the right site. All three values are required for email.
+
+Once configured, owners with a verified account email receive a notification
+for each new public submission by default. They can turn off **New testimonial
+emails** in each project's **Settings**. Unverified development accounts
+never receive mail. Removing the sending key stops new jobs from being queued.
+
+The Convex Resend component stores queued messages and delivery history,
+including the recipient address. To clear older records, run
+`cleanupAbandonedEmails` under the `resend` component in the Convex dashboard.
+This removes records older than 30 days by default, including their
+deduplication keys.
 
 ## Local development
 

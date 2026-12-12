@@ -100,14 +100,14 @@ the same unavailable screen. Opening another project in a second tab leaves
 the first tab on its own project. Renaming keeps both the private workspace
 URL and the public collection link stable.
 
-| Page         | Route                                   | What it does                                                               |
-| ------------ | --------------------------------------- | -------------------------------------------------------------------------- |
-| Dashboard    | `/projects/<slug>`                      | Project metrics, inline pending review, collection link and widget preview. |
-| Testimonials | `/projects/<slug>/testimonials`         | Review pending, approved and archived submissions.                          |
-| Collect      | `/projects/<slug>/collect`              | Share the form, pause submissions or change the question.                   |
-| Display      | `/projects/<slug>/display`              | Open the public wall, edit the widget and copy the embed or API example.   |
-| Settings     | `/projects/<slug>/settings`             | View project details. Owners can rename the project without changing its URLs. |
-| Account      | `/projects/<slug>/account`              | Edit the user's profile across projects while keeping the workspace open.    |
+| Page         | Route                           | What it does                                                                |
+| ------------ | ------------------------------- | --------------------------------------------------------------------------- |
+| Dashboard    | `/projects/<slug>`              | Project metrics, inline pending review, collection link and widget preview. |
+| Testimonials | `/projects/<slug>/testimonials` | Review pending, approved and archived submissions.                          |
+| Collect      | `/projects/<slug>/collect`      | Share the form, pause submissions or change the question.                   |
+| Display      | `/projects/<slug>/display`      | Open the public wall, edit the widget and copy the embed or API example.    |
+| Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage new testimonial emails.            |
+| Account      | `/projects/<slug>/account`      | Edit the user's profile across projects while keeping the workspace open.   |
 
 The shared projects layout fetches memberships with the request's Convex token
 for the first render. The live membership query takes over when it resolves.
@@ -158,6 +158,15 @@ The examples only replace the overview. Navigation stays in the project named in
    honeypot field drops naive bots, and the Convex rate limiter caps
    submissions and uploads per project; review before publishing is the real
    defence.
+5. When [email is configured](./deployment.md#submission-emails), the insert
+   schedules `submissionEmails.notifyOwner` unless the owner has opted out.
+   The job rechecks that the testimonial is pending and the project still
+   allows emails. It sends only to the current owner's verified address.
+   The Convex Resend component handles delivery and retries, deduplicating
+   by testimonial ID. A delivery failure leaves the submission intact.
+   The email links to pending reviews and project settings and omits customer
+   details. Only the owner can read or change `projects.submissionEmails`,
+   which defaults to on for existing and new projects.
 
 Known trade-offs, accepted for now:
 
@@ -277,7 +286,7 @@ Revisit one only with a concrete user need.
 - **Cached, not live, on customer sites.** The embed and the API refresh about
   every minute instead of holding a live subscription on every visitor's
   page. The dashboard stays live.
-- **No email, notifications, imports, analytics, or multiple widgets yet.**
+- **No imports, analytics, or multiple widgets yet.**
   Each is a feature to add when someone asks, not before.
 
 ## Code layout

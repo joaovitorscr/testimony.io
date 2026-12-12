@@ -14,6 +14,7 @@ import type * as lib_access from "../lib/access.js";
 import type * as lib_collect from "../lib/collect.js";
 import type * as lib_slug from "../lib/slug.js";
 import type * as projects from "../projects.js";
+import type * as submissionEmails from "../submissionEmails.js";
 import type * as testimonials from "../testimonials.js";
 import type * as users from "../users.js";
 import type * as widgets from "../widgets.js";
@@ -31,6 +32,7 @@ declare const fullApi: ApiFromModules<{
   "lib/collect": typeof lib_collect;
   "lib/slug": typeof lib_slug;
   projects: typeof projects;
+  submissionEmails: typeof submissionEmails;
   testimonials: typeof testimonials;
   users: typeof users;
   widgets: typeof widgets;
@@ -69,4 +71,5 @@ export declare const components: {
   authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
   authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+  resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
 };
