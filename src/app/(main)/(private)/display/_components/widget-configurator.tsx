@@ -154,7 +154,7 @@ export function WidgetConfigurator({
 
       <SettingsSection
         title="Testimonials"
-        description="The widget and API use the same selection and order."
+        description="Matching featured quotes come first on your wall, widget and API."
       >
         <TagFilter widget={widget} />
         <ChoiceField

@@ -59,13 +59,15 @@ Defined in `convex/schema.ts`.
 | `projects`     | A product or site. `slug` is unique and fixed at creation; `isCollecting` and `prompt` drive `/c/<slug>`. |
 | `members`      | Who can access a project, with a role (`owner` or `member`).                                              |
 | `testimonials` | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
-| `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status and submission time. |
+| `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
 | `widgets`      | One per project. Its id is the public key of the embed. It stores display settings and an optional tag.  |
 
 A testimonial's `status` is `pending` until a member reviews it, then
 `approved` (eligible for display) or `archived` (kept, shown nowhere). The
-dashboard approves and archives; Undo moves it back to where it was. Only
-archived testimonials can be deleted.
+dashboard approves and archives. Undo restores the previous status. Only
+archived testimonials can be deleted. Members can feature or unfeature an
+approved testimonial. Archiving it or moving it back to pending clears the
+pin, even if the team later approves it again.
 
 Creating a project also creates the owner membership and the widget, and makes
 the project active for its creator. Renaming a project never changes its slug,
@@ -134,10 +136,9 @@ automatically and the preview shows them before they save.
 
 The dashboard shows the newest four pending submissions and the newest three
 approvals. The average covers rated testimonials among the newest 100 approvals.
-An unfiltered widget snapshot reuses those results unless it needs the oldest
-approvals at the count cap. A filtered snapshot loads its own matches. Neither
-changes the project metrics or recent approvals. Desktop
-sidebar state persists in the `sidebar_state` cookie and is read by the
+The widget snapshot requests the first two quotes in public display order
+separately. Tags and pins leave the average and recent approvals unchanged.
+Desktop sidebar state persists in the `sidebar_state` cookie and is read by the
 private layout.
 
 In development, the dashboard dataset switcher selects read-only examples with
@@ -192,9 +193,9 @@ matches after exhausting the tab.
 
 Members can edit up to 10 comma-separated tags per testimonial in any tab.
 Tags are lowercased, trimmed, limited to 32 characters and deduplicated after
-collapsing whitespace. Each assignment stores the quote's submission time and
-status. Review mutations update the status or delete the assignments in the
-same transaction as the quote. The member-only tag picker skips duplicates by
+collapsing whitespace. Each assignment stores submission time, status
+and featured priority. Changes to the quote and its tag assignments happen
+in the same transaction. The member-only tag picker skips duplicates by
 seeking past each distinct tag in the project index.
 
 ### Embedding the widget
@@ -204,10 +205,15 @@ the same renderer as the embed (`src/components/widgets/`). Underneath is the
 snippet: an iframe of `/embed/<widgetId>` and `public/embed.js`.
 
 Display defaults to all approvals. Selecting one tag saves `widgets.tagFilter`
-separately from appearance settings. Both previews, the wall, the embed and the
-JSON API use `listPublic` to select approvals in submission order before taking
-up to 100. A saved tag with no matches returns no testimonials, even if nobody uses
-the tag anymore. Clear it to show all approvals again.
+separately from appearance settings. A tag with no matches returns no quotes
+until an approval matches or a member clears the filter.
+
+The wall, embed, both previews and JSON API share `listPublic`. It selects
+approvals matching the saved tag, reads featured quotes first, and fills the
+remaining slots with other matches. Each group uses the widget's newest-first
+or oldest-first order. The tag and testimonial indexes both include status
+and featured priority before submission time, so a matching pin outside the
+first 100 enters the widget without scanning the project.
 
 - `/embed/<widgetId>` is a Server Component under the `(embed)` route group
   with its own minimal root layout. It is statically cached per widget and
@@ -257,8 +263,8 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
 }
 ```
 
-- Approved testimonials only, at most 100, in the widget's order (newest or
-  oldest first). The widget's saved tag applies before the limit. There are no
+- Approved testimonials only, at most 100, featured first and in the widget's
+  order within each group. The saved tag applies before the limit. There are no
   caller-supplied filters or pagination. An empty array means no approvals match.
 - Optional fields are always present and `null` when blank. `avatarUrl` is an
   opaque Convex storage URL: it can change, and stops working once the
@@ -289,10 +295,9 @@ Revisit one only with a concrete user need.
   link safe. Per-recipient tracking would need a real use case first.
 - **The slug never changes.** It is the collection link, so a rename that
   changed it would break every link already sent.
-- **`status` instead of `isApproved` and `isFeatured`.** Two booleans couldn't
-  tell "not reviewed" from "decided against", and Featured changed nothing on
-  the page. The optional widget tag narrows the approved set without changing
-  review status.
+- **Moderation and display order are separate.** `status` controls whether a
+  quote is eligible. Tags narrow the selection and pins set priority. The
+  review queue stays chronological so a pin leaves the card in place.
 - **No domain allow-list, no publishable key.** Approved testimonials are
   public by design. Referer and Origin checks only bind browsers, broke
   localhost, previews, and `no-referrer` sites, and made a new widget show

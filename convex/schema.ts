@@ -64,8 +64,10 @@ export default defineSchema({
       })
     ),
     status: vStatus,
+    featured: v.optional(v.literal(true)),
   })
     .index("by_project_and_status", ["projectId", "status"])
+    .index("by_project_status_featured", ["projectId", "status", "featured"])
     .index("by_avatar", ["avatarStorageId"]),
 
   testimonialTags: defineTable({
@@ -73,13 +75,15 @@ export default defineSchema({
     testimonialId: v.id("testimonials"),
     tag: v.string(),
     status: vStatus,
+    featured: v.optional(v.literal(true)),
     submittedAt: v.number(),
   })
     .index("by_testimonial", ["testimonialId"])
-    .index("by_project_tag_status_submitted", [
+    .index("by_project_tag_status_featured_submitted", [
       "projectId",
       "tag",
       "status",
+      "featured",
       "submittedAt",
     ]),
 

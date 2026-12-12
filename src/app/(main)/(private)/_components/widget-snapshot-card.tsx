@@ -109,11 +109,15 @@ export function WidgetSnapshotCard({
         <p className="font-mono text-label tracking-wide text-muted-foreground">
           <span className="text-foreground">Widget</span>
           {" · "}
-          {widget?.tagFilter
-            ? `${formatCappedCount(approvedCount, cap)} matching`
-            : approvedCount > 0
-              ? `${formatCappedCount(approvedCount, cap)} approved`
-              : "waiting for first approval"}
+          {widget?.tagFilter ? (
+            <span className="[overflow-wrap:anywhere]">
+              Tag · <bdi>{widget.tagFilter}</bdi>
+            </span>
+          ) : approvedCount > 0 ? (
+            `${formatCappedCount(approvedCount, cap)} approved`
+          ) : (
+            "waiting for first approval"
+          )}
         </p>
         <Link
           href={`${basePath}/display`}

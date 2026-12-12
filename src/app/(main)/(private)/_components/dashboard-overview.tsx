@@ -38,9 +38,8 @@ import { PendingQueueCard } from "./pending-queue-card"
 import { WidgetSnapshotCard } from "./widget-snapshot-card"
 
 type Counts = FunctionReturnType<typeof api.testimonials.counts>
-type ApprovedTestimonial = FunctionReturnType<
-  typeof api.testimonials.listApproved
->[number]
+type ApprovedTestimonial = Omit<Testimonial, "status" | "projectId" | "tags">
+type Preview = FunctionReturnType<typeof api.testimonials.listApproved>
 
 interface RatingSummary {
   average: number
@@ -449,11 +448,11 @@ export function DashboardContent({
   approved,
   widget,
   recentPending,
-  widgetQuotes,
+  preview,
   readOnly = false,
 }: {
   readOnly?: boolean
-  widgetQuotes?: ApprovedTestimonial[]
+  preview: Preview | undefined
   counts: Counts
   approved: ApprovedTestimonial[] | undefined
   widget: Doc<"widgets"> | null | undefined
@@ -461,13 +460,6 @@ export function DashboardContent({
 }) {
   const total = counts.pending + counts.approved + counts.archived
   const rating = approved && computeRating(approved)
-  const preview = widget?.tagFilter
-    ? widgetQuotes
-    : widget?.order !== "oldest"
-      ? approved
-      : counts.approved < counts.cap
-        ? approved?.slice(-2).reverse()
-        : widgetQuotes
 
   return (
     <div className="flex flex-col gap-6">
@@ -504,9 +496,7 @@ export function DashboardContent({
             <WidgetSnapshotCard
               widget={widget}
               approved={preview}
-              approvedCount={
-                widget?.tagFilter ? preview.length : counts.approved
-              }
+              approvedCount={counts.approved}
               cap={counts.cap}
             />
           )}
@@ -519,19 +509,20 @@ export function DashboardContent({
 function LiveDashboardOverview() {
   const { project } = useProject()
   const counts = useQuery(api.testimonials.counts, { projectId: project._id })
-  const approved = useQuery(api.testimonials.listApproved, {
+  const approved = useQuery(api.testimonials.list, {
     projectId: project._id,
-    order: "newest",
+    status: "approved",
+    paginationOpts: { numItems: 100, cursor: null },
   })
   const widget = useQuery(api.widgets.get, { projectId: project._id })
-  const widgetQuotes = useQuery(
+  const preview = useQuery(
     api.testimonials.listApproved,
-    widget?.tagFilter ||
-      (widget?.order === "oldest" && counts && counts.approved >= counts.cap)
+    widget
       ? {
           projectId: project._id,
           order: widget.order,
           tagFilter: widget.tagFilter,
+          snapshot: true,
         }
       : "skip"
   )
@@ -548,10 +539,10 @@ function LiveDashboardOverview() {
   return (
     <DashboardContent
       counts={counts}
-      approved={approved}
+      approved={approved?.page}
       widget={widget}
       recentPending={pending?.page}
-      widgetQuotes={widgetQuotes}
+      preview={widget === null ? [] : preview}
     />
   )
 }
