@@ -14,6 +14,7 @@ import type { Testimonial } from "@/app/(main)/(private)/testimonials/_component
 import { CollectionLink } from "@/components/collection-link"
 import { useProject } from "@/components/project-context"
 import { RatingStars } from "@/components/rating-stars"
+import { TestimonialVideo } from "@/components/testimonial-video"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -302,6 +303,12 @@ function ApprovedQuotesCard({ approved }: { approved: ApprovedTestimonial[] }) {
               key={testimonial._id}
               className="flex flex-col gap-2.5 px-6 py-4"
             >
+              {testimonial.videoUrl && (
+                <TestimonialVideo
+                  src={testimonial.videoUrl}
+                  name={testimonial.customerName}
+                />
+              )}
               <blockquote
                 dir="auto"
                 className="line-clamp-2 text-compact leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground"

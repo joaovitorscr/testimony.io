@@ -1,3 +1,5 @@
+import { TestimonialVideo } from "@/components/testimonial-video"
+
 import type { WidgetProps, WidgetTestimonial } from "./types"
 import { WidgetAvatar } from "./widget-avatar"
 
@@ -21,6 +23,12 @@ export function WidgetCard({
             {`Rated ${rating} out of 5`}
           </span>
         </div>
+      )}
+      {testimonial.videoUrl && (
+        <TestimonialVideo
+          src={testimonial.videoUrl}
+          name={testimonial.customerName}
+        />
       )}
       <blockquote dir="auto">{testimonial.text}</blockquote>
       <figcaption>

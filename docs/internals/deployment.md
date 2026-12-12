@@ -65,6 +65,10 @@ including the recipient address. To clear older records, run
 This removes records older than 30 days by default, including their
 deduplication keys.
 
+[Email collection campaigns](./email-campaigns.md) use the same sender.
+They require a separate `EMAIL_CAMPAIGNS=true` setting on Convex. Leave it
+unset for ordinary development.
+
 Owners can configure [project webhooks](./webhooks.md) in Settings for public
 submissions, approvals and unpublishing, even when email is disabled.
 

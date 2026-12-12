@@ -1,4 +1,5 @@
 import { CollectSettings } from "@/app/(main)/(private)/collect/_components/collect-settings"
+import { EmailCampaigns } from "@/app/(main)/(private)/collect/_components/email-campaigns"
 import { ThankYouSettings } from "@/app/(main)/(private)/collect/_components/thank-you-settings"
 import { PageHeading } from "@/components/page-heading"
 
@@ -12,6 +13,7 @@ export default function CollectPage() {
         />
         <CollectSettings />
         <ThankYouSettings />
+        <EmailCampaigns />
       </div>
     </div>
   )

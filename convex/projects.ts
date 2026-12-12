@@ -8,6 +8,7 @@ import {
   type QueryCtx,
   query,
 } from "./_generated/server"
+import { stopCampaign } from "./campaigns"
 import { requireMember, requireUserId, trimToOptional } from "./lib/access"
 import { COLLECT_LIMITS, guidedQuestionsError } from "./lib/collect"
 import { normalizeSlug, SLUG_PATTERN } from "./lib/slug"
@@ -30,6 +31,7 @@ async function listForUser(ctx: QueryCtx, userId: Id<"users">) {
           name: project.name,
           slug: project.slug,
           isCollecting: project.isCollecting,
+          ...(project.allowVideo && { allowVideo: true }),
           ...(project.guidedQuestions && {
             guidedQuestions: project.guidedQuestions,
           }),
@@ -163,13 +165,16 @@ export const updateCollection = mutation({
   args: {
     projectId: v.id("projects"),
     isCollecting: v.optional(v.boolean()),
+    allowVideo: v.optional(v.boolean()),
     prompt: v.optional(v.string()),
   },
   returns: v.null(),
-  handler: async (ctx, { projectId, isCollecting, prompt }) => {
+  handler: async (ctx, { projectId, isCollecting, allowVideo, prompt }) => {
     await requireMember(ctx, projectId)
+    if (isCollecting === false) await stopCampaign(ctx, projectId)
     await ctx.db.patch("projects", projectId, {
       ...(isCollecting === undefined ? {} : { isCollecting }),
+      ...(allowVideo === undefined ? {} : { allowVideo }),
       ...(prompt === undefined
         ? {}
         : { prompt: trimToOptional(prompt, COLLECT_LIMITS.prompt.max) }),

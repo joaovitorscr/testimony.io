@@ -62,7 +62,7 @@ Defined in `convex/schema.ts`.
 | `testimonials`    | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
 | `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
 | `widgets`         | Named project widgets with independent settings, tag filters and public IDs for embeds and API calls.     |
-| `widgetViews`     | One aggregate per viewed widget, with a total, seven UTC days and a per-minute write cap.                 |
+| `widgetViews`     | One aggregate per viewed widget, with a total, up to 180 UTC days and a per-minute write cap.             |
 
 A testimonial's `status` is `pending` until a member reviews it, then
 `approved` (eligible for display) or `archived` (kept, shown nowhere). The
@@ -120,6 +120,11 @@ URL and the public collection link stable.
 | Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage email, domains and webhooks.       |
 | Account      | `/projects/<slug>/account`      | Edit the user's profile across projects while keeping the workspace open.   |
 
+In **Collect → Email campaigns**, owners can [request testimonials by
+email](./email-campaigns.md). The `campaigns` table holds the queue and
+counts. The `campaignRecipients` table stores project-scoped opt-outs.
+Only `campaigns.unsubscribe` is public to recipients with a private token.
+
 In **Collect → Branding**, any project member can preview a logo and accent
 color, then save or reset them. The collection form uses the same branding
 when embedded. Without `projects.branding` it keeps the theme defaults.
@@ -171,6 +176,8 @@ The examples only replace the overview. Navigation stays in the project named in
 ## Flows
 
 ### Collecting a testimonial
+
+Members can enable [optional video testimonials](./video-testimonials.md) in Collect.
 
 1. A member shares the project's link, `/c/<slug>`, from the Collect page (or
    the first-run state of the Testimonials page). It takes any number of
@@ -261,7 +268,9 @@ an archived testimonial removes its linked request too.
 
 ### Moving written testimonials by CSV
 
-Members open **CSV** in the Testimonials header. The template and export use
+Members open **CSV** in the Testimonials header. Owners see **CSV & Sheets**
+and can set up [hourly Google Sheets imports](./google-sheets.md).
+The template and export use
 UTF-8 with the following comma-separated header and column order.
 
 ```csv
@@ -374,10 +383,26 @@ first 100 enters the widget without scanning the project.
 
 #### Widget views
 
-Display subscribes to `widgets.getViews` for the selected widget. Only members
-of its project can read the counts. The total starts at zero when counting
-begins. The seven-day breakdown includes today in UTC and fills gaps with
-zeroes. Deleting a widget removes its counter.
+Display subscribes to `widgets.getViews` for the selected widget and, optionally,
+one other widget from the same project. Each subscription checks membership
+and reads one aggregate by widget ID. The charts share a scale. Renaming a
+widget preserves its history. Deleting it removes the aggregate.
+
+Members can choose 7, 30 or 90 UTC calendar days, including today so far.
+Display compares the selected range with the preceding range of equal length
+only when both have full coverage. A zero baseline shows the change in words
+without a percentage. **Daily counts** lists both widgets by date. Each widget
+has its own CSV download (`date_utc,views`) for the selected range. Unavailable
+counts are blank in the file and marked unavailable in the table.
+
+The first day returned by `widgets.getViews` marks the start of known history.
+New counters begin with the first view. Existing counters keep their saved
+week and lifetime total without a migration. If the saved days account for
+every lifetime view, the query skips any leading zeros the old counter
+added before its first view. Dates before coverage are unknown. Gaps
+after it count as zero. On a new day the next view trims the array to the
+last 180 days, keeping a zero at the boundary if needed to preserve coverage.
+The lifetime total never rolls off.
 
 The cached iframe watches the rendered widget with `IntersectionObserver`.
 Once it enters the viewport in a visible tab, the iframe sends one
@@ -433,6 +458,7 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
       "company": null,
       "rating": 5,
       "avatarUrl": null,
+      "videoUrl": null,
       "createdAt": "2026-01-02T00:00:00.000Z"
     }
   ]
@@ -444,7 +470,8 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
   caller-supplied filters or pagination. An empty array means no approvals match.
 - Optional fields are always present and `null` when blank. `avatarUrl` is an
   opaque Convex storage URL: it can change, and stops working once the
-  testimonial is deleted, so don't copy it into another store.
+  testimonial is deleted, so don't copy it into another store. An optional
+  `videoUrl` checks approval on every playback request.
 - An unknown or malformed id is `404 {"error":{"code":"widget_not_found"}}`. A
   backend failure is `500 {"error":{"code":"internal_error"}}`, never cached.
 - `Access-Control-Allow-Origin: *` on every response. It is a plain `GET`, so

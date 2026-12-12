@@ -84,3 +84,10 @@ test("only the sending form or widget can resize its own frame", () => {
     "1000px",
   ])
 })
+
+test("only video-enabled forms request camera and microphone access", () => {
+  expect(collectionEmbedSnippet(origin, "acme")).not.toContain("allow=")
+  expect(collectionEmbedSnippet(origin, "acme", true)).toContain(
+    'allow="camera; microphone"'
+  )
+})

@@ -38,6 +38,7 @@ type Env = {
   readonly DOMAIN_VERCEL_PROJECT_ID: string | undefined;
   readonly DOMAIN_VERCEL_TEAM_ID: string | undefined;
   readonly DOMAIN_VERCEL_TOKEN: string | undefined;
+  readonly EMAIL_CAMPAIGNS: "true" | undefined;
   readonly RESEND_API_KEY: string | undefined;
   readonly RESEND_FROM: string | undefined;
   readonly SITE_URL: string | undefined;

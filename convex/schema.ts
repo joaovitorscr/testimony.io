@@ -1,3 +1,4 @@
+import { vEmailId } from "@convex-dev/resend"
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
@@ -25,6 +26,14 @@ export const submissionFields = {
   rating: v.optional(v.number()),
   text: v.string(),
 }
+
+export const sheetResult = v.object({
+  at: v.number(),
+  outcome: v.union(
+    v.object({ added: v.number(), skipped: v.number() }),
+    v.object({ error: v.string() })
+  ),
+})
 
 export const permissionStatus = v.union(
   v.literal("waiting"),
@@ -89,6 +98,7 @@ export default defineSchema({
       })
     ),
     isCollecting: v.boolean(),
+    allowVideo: v.optional(v.boolean()),
     thankYou: v.optional(vThankYou),
     submissionEmails: v.optional(v.boolean()),
     guidedQuestions: v.optional(v.array(v.string())),
@@ -116,6 +126,34 @@ export default defineSchema({
     lastAttempt: v.optional(lastAttempt),
   }).index("by_project", ["projectId"]),
 
+  campaigns: defineTable({
+    projectId: v.id("projects"),
+    permissionConfirmedBy: v.id("users"),
+    projectName: v.string(),
+    sendAt: v.number(),
+    remaining: v.array(v.string()),
+    pending: v.array(
+      v.object({
+        recipientId: v.id("campaignRecipients"),
+        emailId: vEmailId,
+      })
+    ),
+    accepted: v.number(),
+    failed: v.number(),
+    skipped: v.number(),
+    canceled: v.number(),
+    step: v.number(),
+  }).index("by_project", ["projectId"]),
+
+  campaignRecipients: defineTable({
+    projectId: v.id("projects"),
+    addressHash: v.bytes(),
+    token: v.string(),
+    optedOut: v.boolean(),
+  })
+    .index("by_project_and_hash", ["projectId", "addressHash"])
+    .index("by_token", ["token"]),
+
   members: defineTable({
     projectId: v.id("projects"),
     userId: v.id("users"),
@@ -123,6 +161,23 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_project_and_user", ["projectId", "userId"]),
+
+  sheetSources: defineTable({
+    projectId: v.id("projects"),
+    url: v.string(),
+    permissionConfirmedBy: v.id("users"),
+    confirmedAt: v.number(),
+    scheduled: v.optional(v.id("_scheduled_functions")),
+    runId: v.optional(v.string()),
+    nextSyncAt: v.optional(v.number()),
+    lastResult: v.optional(sheetResult),
+  }).index("by_project", ["projectId"]),
+
+  sheetImports: defineTable({
+    projectId: v.id("projects"),
+    fingerprint: v.string(),
+    testimonialId: v.id("testimonials"),
+  }).index("by_project_fingerprint", ["projectId", "fingerprint"]),
 
   permissionRequests: defineTable({
     projectId: v.id("projects"),
@@ -143,6 +198,7 @@ export default defineSchema({
     projectId: v.id("projects"),
     ...submissionFields,
     avatarStorageId: v.optional(v.id("_storage")),
+    videoStorageId: v.optional(v.id("_storage")),
     customerConsent: v.optional(
       v.object({
         requestId: v.id("permissionRequests"),
@@ -152,6 +208,7 @@ export default defineSchema({
     ),
     manualEntry: v.optional(
       v.object({
+        via: v.optional(v.literal("googleSheets")),
         source: v.optional(v.string()),
         permissionConfirmedBy: v.id("users"),
       })

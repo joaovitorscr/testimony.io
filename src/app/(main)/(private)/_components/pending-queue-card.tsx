@@ -7,6 +7,7 @@ import { TestimonialActions } from "@/app/(main)/(private)/testimonials/_compone
 import type { Testimonial } from "@/app/(main)/(private)/testimonials/_components/testimonial-card"
 import { useProject } from "@/components/project-context"
 import { RatingStars } from "@/components/rating-stars"
+import { ReviewVideo } from "@/components/review-video"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -80,6 +81,12 @@ function PendingRow({
         </div>
       </div>
 
+      {testimonial.videoUrl && (
+        <ReviewVideo
+          src={testimonial.videoUrl}
+          name={testimonial.customerName}
+        />
+      )}
       <blockquote
         dir="auto"
         className="line-clamp-3 text-sm leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground"

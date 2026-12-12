@@ -42,6 +42,7 @@ export function Collection({
           projectName={name}
           logoUrl={form.branding?.logoUrl}
           prompt={prompt ?? DEFAULT_PROMPT}
+          allowVideo={form.project.allowVideo}
           guidedQuestions={form.project.guidedQuestions}
         />
       </CollectionSurface>

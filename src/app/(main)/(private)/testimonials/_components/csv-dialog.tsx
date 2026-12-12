@@ -30,6 +30,8 @@ import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CSV_HEADER, downloadCsv, readCsv } from "@/lib/testimonial-csv"
 
+import { SheetsImport } from "./sheets-import"
+
 function ImportCsv({
   onImport,
   busy,
@@ -131,6 +133,7 @@ function ImportCsv({
 
 export function CsvDialog({ onAdded }: { onAdded: () => void }) {
   const { project } = useProject()
+  const owner = project.role === "owner"
   const convex = useConvex()
   const importCsv = useMutation(api.testimonials.importCsv)
   const [open, setOpen] = useState(false)
@@ -181,8 +184,16 @@ export function CsvDialog({ onAdded }: { onAdded: () => void }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" aria-label="Import or export CSV">
-          <FileSpreadsheetIcon data-icon="inline-start" /> CSV
+        <Button
+          variant="outline"
+          aria-label={
+            owner
+              ? "CSV & Sheets, import, export or sync Google Sheets"
+              : "Import or export CSV"
+          }
+        >
+          <FileSpreadsheetIcon data-icon="inline-start" />{" "}
+          {owner ? "CSV & Sheets" : "CSV"}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -191,7 +202,9 @@ export function CsvDialog({ onAdded }: { onAdded: () => void }) {
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       >
         <DialogHeader flush>
-          <DialogTitle>Import or export CSV</DialogTitle>
+          <DialogTitle>
+            {owner ? "Import or export testimonials" : "Import or export CSV"}
+          </DialogTitle>
           <DialogDescription>
             Use these columns in order, one testimonial per row.
             <code className="mt-1 block font-mono text-xs break-all">
@@ -204,6 +217,11 @@ export function CsvDialog({ onAdded }: { onAdded: () => void }) {
             <TabsTrigger value="import" disabled={busy}>
               Import
             </TabsTrigger>
+            {owner && (
+              <TabsTrigger value="sheets" disabled={busy}>
+                Google Sheets
+              </TabsTrigger>
+            )}
             <TabsTrigger value="export" disabled={busy}>
               Export
             </TabsTrigger>
@@ -211,6 +229,11 @@ export function CsvDialog({ onAdded }: { onAdded: () => void }) {
           <TabsContent value="import">
             <ImportCsv busy={busy} onImport={add} />
           </TabsContent>
+          {owner && (
+            <TabsContent value="sheets">
+              <SheetsImport key={project._id} />
+            </TabsContent>
+          )}
           <TabsContent value="export">
             <p className="px-6 pb-5 text-sm leading-relaxed">
               Download all pending, approved and archived testimonials in this

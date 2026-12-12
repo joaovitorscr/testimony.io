@@ -39,7 +39,7 @@ export function DisplayEditor() {
   return (
     <>
       <WidgetPicker widgets={widgets} widget={widget} onSelect={setSelected} />
-      <WidgetViews widgetId={widget._id} />
+      <WidgetViews widget={widget} widgets={widgets} />
       <Editor key={widget._id} widget={widget} />
     </>
   )

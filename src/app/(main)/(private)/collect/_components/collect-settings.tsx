@@ -53,10 +53,15 @@ function CollectForm() {
   const updateCollection = useMutation(api.projects.updateCollection)
   const [prompt, setPrompt] = useState(project.prompt ?? "")
   const [isCollecting, setCollecting] = useOptimistic(project.isCollecting)
+  const [allowVideo, setAllowVideo] = useOptimistic(project.allowVideo ?? false)
+  const [savingVideo, startSavingVideo] = useTransition()
   const [savingCollection, startSaving] = useTransition()
 
   const save = async (
-    change: { isCollecting: boolean } | { prompt: string }
+    change:
+      | { isCollecting: boolean }
+      | { allowVideo: boolean }
+      | { prompt: string }
   ) => {
     try {
       await updateCollection({ projectId: project._id, ...change })
@@ -107,7 +112,8 @@ function CollectForm() {
                 <CodeBlock
                   code={collectionEmbedSnippet(
                     env.NEXT_PUBLIC_APP_URL,
-                    project.slug
+                    project.slug,
+                    project.allowVideo
                   )}
                   label="form embed code"
                   filename="index.html"
@@ -154,6 +160,33 @@ function CollectForm() {
                 startSaving(async () => {
                   setCollecting(checked)
                   await save({ isCollecting: checked })
+                })
+              }}
+            />
+          </Field>
+        </CardContent>
+        <Separator />
+        <CardContent>
+          <Field orientation="horizontal" density="wide">
+            <FieldContent>
+              <FieldLabel htmlFor="allow-video" size="lead">
+                Video testimonials
+              </FieldLabel>
+              <FieldDescription>
+                Let people record or upload a short video alongside their
+                written testimonial.
+                {allowVideo &&
+                  " Replace existing form embeds with the new code to enable camera and microphone access."}
+              </FieldDescription>
+            </FieldContent>
+            <Switch
+              id="allow-video"
+              checked={allowVideo}
+              aria-busy={savingVideo}
+              onCheckedChange={(checked) => {
+                startSavingVideo(async () => {
+                  setAllowVideo(checked)
+                  await save({ allowVideo: checked })
                 })
               }}
             />

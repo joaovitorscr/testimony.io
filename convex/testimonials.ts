@@ -4,6 +4,8 @@ import { ConvexError, v } from "convex/values"
 import { internal } from "./_generated/api"
 import type { Doc, Id } from "./_generated/dataModel"
 import {
+  env,
+  internalQuery,
   type MutationCtx,
   mutation,
   type QueryCtx,
@@ -174,12 +176,13 @@ export const listTags = query({
   },
 })
 
-export async function withAvatarUrl(
-  ctx: QueryCtx,
-  testimonial: Doc<"testimonials">
-) {
+async function withMedia(ctx: QueryCtx, testimonial: Doc<"testimonials">) {
+  const { videoStorageId, ...quote } = testimonial
   return {
-    ...testimonial,
+    ...quote,
+    ...(videoStorageId && {
+      videoUrl: `${env.CONVEX_SITE_URL}/video?id=${testimonial._id}`,
+    }),
     avatarUrl: testimonial.avatarStorageId
       ? await ctx.storage.getUrl(testimonial.avatarStorageId)
       : null,
@@ -220,7 +223,7 @@ async function publicTestimonial(
   ctx: QueryCtx,
   testimonial: Doc<"testimonials">
 ) {
-  const { avatarUrl } = await withAvatarUrl(ctx, testimonial)
+  const { avatarUrl, videoUrl } = await withMedia(ctx, testimonial)
   return {
     _id: testimonial._id,
     _creationTime: testimonial._creationTime,
@@ -230,8 +233,24 @@ async function publicTestimonial(
     rating: testimonial.rating,
     text: testimonial.text,
     avatarUrl,
+    ...(videoUrl && { videoUrl }),
   }
 }
+
+export const videoForPlayback = internalQuery({
+  args: { id: v.string() },
+  returns: v.union(v.id("_storage"), v.null()),
+  handler: async (ctx, { id }) => {
+    const key = ctx.db.normalizeId("testimonials", id)
+    const quote = key && (await ctx.db.get("testimonials", key))
+    if (!quote?.videoStorageId) return null
+    if (quote.status !== "approved") {
+      const member = await requireMember(ctx, quote.projectId).catch(() => null)
+      if (!member) return null
+    }
+    return quote.videoStorageId
+  },
+})
 
 export const getPublic = query({
   args: { id: v.string() },
@@ -243,6 +262,7 @@ export const getPublic = query({
         _id: v.id("testimonials"),
         _creationTime: v.number(),
         ...submissionFields,
+        videoUrl: v.optional(v.string()),
         avatarUrl: v.union(v.string(), v.null()),
       }),
     })
@@ -313,7 +333,7 @@ export const list = query({
       page: await Promise.all(
         result.page.map(async (testimonial) => {
           const [quote, tags] = await Promise.all([
-            withAvatarUrl(ctx, testimonial),
+            withMedia(ctx, testimonial),
             tagsFor(ctx, testimonial._id),
           ])
           return { ...quote, tags: tags.map(({ tag }) => tag) }
@@ -455,7 +475,7 @@ export const setStatus = mutation({
   },
 })
 
-/** Deletes an archived testimonial and its photo for good. */
+/** Deletes an archived testimonial and its media for good. */
 export const remove = mutation({
   args: { id: v.id("testimonials") },
   returns: v.null(),
@@ -473,6 +493,8 @@ export const remove = mutation({
     if (testimonial.avatarStorageId) {
       await ctx.storage.delete(testimonial.avatarStorageId)
     }
+    if (testimonial.videoStorageId)
+      await ctx.storage.delete(testimonial.videoStorageId)
     for (const row of await tagsFor(ctx, id)) {
       await ctx.db.delete("testimonialTags", row._id)
     }

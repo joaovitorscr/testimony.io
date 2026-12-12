@@ -108,3 +108,26 @@ describe("widget layouts", () => {
     }
   )
 })
+
+test("approved video cards retain the quote and offer native playback on demand", () => {
+  const card = {
+    ...quote("Ada"),
+    videoUrl: "https://test.convex.site/video?id=abc",
+  }
+  for (const layout of [
+    "grid",
+    "masonry",
+    "list",
+    "carousel",
+    "single",
+  ] as const) {
+    const html = render(layout, [card, ...quotes])
+    expect(html).toContain('aria-label="Video testimonial from Ada"')
+    expect(html).toContain('preload="none"')
+    expect(html).toContain("controls")
+    expect(html).toContain(card.videoUrl)
+    expect(html).toContain("A quote from Ada")
+    expect(html).not.toMatch(/autoplay/iu)
+  }
+  expect(render("grid")).not.toContain("<video")
+})
