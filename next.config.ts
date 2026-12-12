@@ -9,11 +9,6 @@ const config: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.convex.cloud" }],
   },
-  async redirects() {
-    return [
-      { source: "/sign-up/:path*", destination: "/sign-in", permanent: false },
-    ]
-  },
 }
 
 export default config

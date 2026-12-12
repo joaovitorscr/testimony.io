@@ -16,6 +16,9 @@ const app = defineApp({
     AUTH_GITHUB_CLIENT_SECRET: v.string(),
     /** Comma-separated frontend origins allowed as OAuth redirect targets. */
     SITE_URL: v.optional(v.string()),
+    DOMAIN_VERCEL_TOKEN: v.optional(v.string()),
+    DOMAIN_VERCEL_PROJECT_ID: v.optional(v.string()),
+    DOMAIN_VERCEL_TEAM_ID: v.optional(v.string()),
     RESEND_API_KEY: v.optional(v.string()),
     RESEND_FROM: v.optional(v.string()),
     /** Turns on email + password accounts on development deployments. */

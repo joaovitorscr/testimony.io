@@ -24,6 +24,7 @@ import { Switch } from "@/components/ui/switch"
 import { env } from "@/env"
 import { type ProjectNameValues, projectNameSchema } from "@/lib/project-schema"
 
+import { DomainSettings } from "./domain-settings"
 import { WebhookSettings } from "./webhook-settings"
 
 export default function ProjectSettingsPage() {
@@ -120,6 +121,9 @@ export default function ProjectSettingsPage() {
           </Card>
         </form>
         {isOwner && <SubmissionEmails />}
+        {isOwner && (
+          <DomainSettings key={project._id} projectId={project._id} />
+        )}
         {isOwner && (
           <WebhookSettings key={project._id} projectId={project._id} />
         )}

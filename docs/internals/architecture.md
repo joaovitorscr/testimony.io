@@ -17,7 +17,7 @@ embeddable widget, on a public Wall of Love or through a public JSON API.
   setup: the refresh token lives in an `httpOnly` cookie set by the route
   handlers under `src/app/auth/`, and `src/proxy.ts` refreshes the access
   token before rendering. Cookie-free visits to the public form and the
-  prerendered sign-in page skip the proxy.
+  prerendered sign-in page skip session refresh.
 - **Convex Rate Limiter** (`@convex-dev/rate-limiter`, registered in
   `convex/convex.config.ts`) throttles the public collection form.
 - **Vercel** hosts Next.js and its CDN caches the wall, embed and public API;
@@ -57,6 +57,7 @@ Defined in `convex/schema.ts`.
 | ----------------- | --------------------------------------------------------------------------------------------------------- |
 | `users`           | Profile from the OAuth provider and the user's active project.                                            |
 | `projects`        | A product or site. `slug` is unique and fixed at creation; `isCollecting` and `prompt` drive `/c/<slug>`. |
+| `domains`         | Optional unique hostname, ownership challenge and Vercel verification state for a project.                |
 | `members`         | Who can access a project, with a role (`owner` or `member`).                                              |
 | `testimonials`    | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
 | `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status, priority and submission time. |
@@ -84,6 +85,8 @@ testimonial or a widget) load the document first and check membership on its
 
 Public functions are limited to what anonymous visitors need:
 
+- `domains.resolve` returns the public slug for an active hostname only.
+  Domain management requires owner membership. See [custom domains](./custom-domains.md).
 - `collect.getForm`, `collect.generateAvatarUploadUrl`, and `collect.submit`,
   keyed by the project slug and refused while the project is paused.
 - `permissionRequests.get` and `permissionRequests.respond`, limited to one
@@ -97,8 +100,8 @@ Public functions are limited to what anonymous visitors need:
 - `testimonials.getPublic` returns one approved quote and the project name.
   It uses the same public fields as the widget and never reads tag assignments.
 
-The wall, embed and `/api/v1/` sit outside `src/proxy.ts`, so their responses
-never carry cookies and the CDN can cache them.
+The canonical wall, embed and `/api/v1/` skip session handling in `src/proxy.ts`
+so the CDN can cache them. Custom hostnames bypass auth and caching entirely.
 
 ## Dashboard
 
@@ -114,7 +117,7 @@ URL and the public collection link stable.
 | Testimonials | `/projects/<slug>/testimonials` | Add, import, export and review written testimonials.                        |
 | Collect      | `/projects/<slug>/collect`      | Share the form, pause submissions or change the question.                   |
 | Display      | `/projects/<slug>/display`      | Manage widgets, open the public wall and copy each embed or API URL.        |
-| Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage new testimonial emails.            |
+| Settings     | `/projects/<slug>/settings`     | Owners can rename the project and manage email, domains and webhooks.       |
 | Account      | `/projects/<slug>/account`      | Edit the user's profile across projects while keeping the workspace open.   |
 
 In **Collect → Branding**, any project member can preview a logo and accent
@@ -498,13 +501,14 @@ src/
     (public)/           Sign-in and the collection page
     onboarding/         Dedicated first-project screen, behind sign-in
   app/(embed)/          Root layout and page of the embeddable widget
+  app/hosted/           Anonymous form and wall for verified custom domains
   app/wall/             Standalone public Wall of Love, keyed by project slug
   app/t/                Uncached public page for one approved testimonial
   app/api/v1/           Public read API (lib/public-api.ts holds its contract)
   app/auth/             Convex Auth sign-in, refresh, and sign-out handlers
   components/           App components; components/ui is vendored shadcn
   hooks/, lib/          Client hooks and setup
-  proxy.ts              Sign-in redirects and token refresh
+  proxy.ts              Host routing, sign-in redirects and token refresh
 public/embed.js         Resizes widget and collection iframes on the embedding site
 scripts/                CI helpers
 ```

@@ -1,11 +1,12 @@
 import { api } from "@convex/_generated/api"
+import { validHostname } from "@convex/lib/domain"
 import { fetchQuery } from "convex/nextjs"
-import { NextResponse } from "next/server"
+import { type NextRequest, NextResponse } from "next/server"
 
+import { env } from "@/env"
 import { convexAuthNextjsProxy, nextjsProxyRedirect } from "@/lib/convex-auth"
 import { projectReturnPath } from "@/lib/project-url"
 
-const PUBLIC_PREFIXES = ["/sign-in", "/sign-up", "/c/"]
 const PROJECT_BOOKMARKS = new Set([
   "/",
   "/testimonials",
@@ -14,17 +15,12 @@ const PROJECT_BOOKMARKS = new Set([
   "/account",
 ])
 
-function isPublic(pathname: string) {
-  return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
-}
-
-export default convexAuthNextjsProxy(
+const appProxy = convexAuthNextjsProxy(
   async (request, { isAuthenticated, getToken }) => {
     const { pathname } = request.nextUrl
-    const isAuthPage =
-      pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")
+    const isAuthPage = pathname === "/sign-in"
 
-    if (isPublic(pathname) && !isAuthPage) {
+    if (pathname.startsWith("/c/")) {
       return NextResponse.next()
     }
 
@@ -63,15 +59,53 @@ export default convexAuthNextjsProxy(
   }
 )
 
-/**
- * Skip /auth handlers, the embed, wall, individual quotes and API,
- * Next internals, and static files. Public pages need the proxy only when
- * cookies could require a session refresh or redirect.
- */
-export const config = {
-  matcher: [
-    "/((?!sign-in(?:/|$)|c/|permission(?:/|$)|auth(?:/|$)|embed/|wall/|t(?:/|$)|api/v1/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|js)$).*)",
-    { source: "/sign-in/:path*", has: [{ type: "header", key: "cookie" }] },
-    { source: "/c/:slug", has: [{ type: "header", key: "cookie" }] },
-  ],
+const appHost = new URL(env.NEXT_PUBLIC_APP_URL).host
+const noStore = { "Cache-Control": "private, no-store" }
+
+function reject() {
+  return new NextResponse(null, { status: 404, headers: noStore })
 }
+
+export default async function proxy(request: NextRequest) {
+  const host = request.headers.get("host")?.toLowerCase()
+  const { pathname } = request.nextUrl
+  if (!host) return reject()
+  if (
+    host === appHost ||
+    host === env.VERCEL_URL ||
+    host === env.VERCEL_BRANCH_URL
+  ) {
+    if (pathname === "/hosted") return reject()
+    if (/^\/sign-up(?:\/|$)/u.test(pathname))
+      return nextjsProxyRedirect(request, "/sign-in" + request.nextUrl.search)
+    if (
+      /^\/(?:permission|auth|embed|wall|t|api\/v1|_next)(?:\/|$)|\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|js)$/u.test(
+        pathname
+      ) ||
+      (!request.headers.has("cookie") &&
+        (pathname === "/sign-in" || pathname.startsWith("/c/")))
+    )
+      return NextResponse.next()
+    return appProxy(request)
+  }
+
+  if (
+    !validHostname(host) ||
+    !["GET", "HEAD"].includes(request.method) ||
+    (pathname !== "/" && pathname !== "/wall")
+  )
+    return reject()
+  const slug = await fetchQuery(api.domains.resolve, { hostname: host })
+  if (!slug) return reject()
+
+  const url = request.nextUrl.clone()
+  url.pathname = "/hosted"
+  url.search = ""
+  const headers = new Headers({
+    "x-project-slug": slug,
+    "x-public-page": pathname,
+  })
+  return NextResponse.rewrite(url, { request: { headers }, headers: noStore })
+}
+
+export const config = { matcher: ["/((?!_next/static/).*)"] }

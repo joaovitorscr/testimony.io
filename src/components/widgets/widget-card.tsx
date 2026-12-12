@@ -1,4 +1,4 @@
-import type { WidgetSettings, WidgetTestimonial } from "./types"
+import type { WidgetProps, WidgetTestimonial } from "./types"
 import { WidgetAvatar } from "./widget-avatar"
 
 export function WidgetCard({
@@ -6,7 +6,7 @@ export function WidgetCard({
   settings,
 }: {
   testimonial: WidgetTestimonial
-  settings: WidgetSettings
+  settings: WidgetProps["settings"]
 }) {
   const { rating } = testimonial
   const subtitle = [testimonial.customerTitle, testimonial.customerCompany]
@@ -28,6 +28,7 @@ export function WidgetCard({
           <WidgetAvatar
             name={testimonial.customerName}
             url={testimonial.avatarUrl}
+            unoptimized={settings.directAvatars}
           />
         )}
         <div className="tm-author">

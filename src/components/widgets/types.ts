@@ -18,5 +18,5 @@ export type WidgetTestimonial = Omit<
 
 export type WidgetProps = {
   testimonials: WidgetTestimonial[]
-  settings: WidgetSettings
+  settings: WidgetSettings & { directAvatars?: boolean }
 }

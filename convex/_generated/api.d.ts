@@ -11,10 +11,13 @@
 import type * as auth from "../auth.js";
 import type * as branding from "../branding.js";
 import type * as collect from "../collect.js";
+import type * as domainProvider from "../domainProvider.js";
+import type * as domains from "../domains.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_analytics from "../lib/analytics.js";
 import type * as lib_collect from "../lib/collect.js";
 import type * as lib_delivery from "../lib/delivery.js";
+import type * as lib_domain from "../lib/domain.js";
 import type * as lib_slug from "../lib/slug.js";
 import type * as lib_thankYou from "../lib/thankYou.js";
 import type * as permissionRequests from "../permissionRequests.js";
@@ -36,10 +39,13 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   branding: typeof branding;
   collect: typeof collect;
+  domainProvider: typeof domainProvider;
+  domains: typeof domains;
   "lib/access": typeof lib_access;
   "lib/analytics": typeof lib_analytics;
   "lib/collect": typeof lib_collect;
   "lib/delivery": typeof lib_delivery;
+  "lib/domain": typeof lib_domain;
   "lib/slug": typeof lib_slug;
   "lib/thankYou": typeof lib_thankYou;
   permissionRequests: typeof permissionRequests;
