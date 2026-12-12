@@ -8,7 +8,7 @@ import {
   query,
 } from "./_generated/server"
 import { findProject, requireMember } from "./lib/access"
-import { viewWeek } from "./lib/analytics"
+import { coveredDays, incrementViews } from "./lib/analytics"
 import { viewDays, widgetSettingsFields } from "./schema"
 import { listPublic, normalizeTag } from "./testimonials"
 
@@ -220,8 +220,7 @@ export const recordView = mutation({
       return null
     }
 
-    const days = viewWeek(now, views?.days)
-    days[days.length - 1].count++
+    const days = incrementViews(now, views?.days ?? [])
     const counts = { total: (views?.total ?? 0) + 1, days, minute, minuteCount }
     if (views) {
       await ctx.db.patch("widgetViews", views._id, counts)
@@ -242,6 +241,8 @@ export const getViews = query({
     }
     await requireMember(ctx, widget.projectId)
     const views = await widgetViews(ctx, widgetId)
-    return { total: views?.total ?? 0, days: views?.days ?? [] }
+    return views
+      ? { total: views.total, days: coveredDays(views) }
+      : { total: 0, days: [] }
   },
 })

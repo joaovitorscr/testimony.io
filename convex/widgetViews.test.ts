@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest"
 
 import { api } from "./_generated/api"
-import { DAY, viewWeek } from "./lib/analytics"
+import { DAY, viewReport } from "./lib/analytics"
 import { acmeProject, only, setupBackend, signInAs } from "./test.setup"
 
 async function setupViews() {
@@ -84,14 +84,16 @@ test("UTC midnight rolls the week forward, preserving the total across gaps", as
     { day: midnight, count: 2 },
   ])
   const later = midnight + 6 * DAY
-  expect(viewWeek(later, views?.days).map(({ count }) => count)).toEqual([
-    2, 0, 0, 0, 0, 0, 0,
-  ])
+  expect(
+    viewReport(later, 7, views?.days ?? []).days.map(({ count }) => count)
+  ).toEqual([2, 0, 0, 0, 0, 0, 0])
   vi.setSystemTime(later)
   await view()
   const latest = await read()
   expect(latest?.total).toBe(4)
-  expect(latest?.days.map(({ count }) => count)).toEqual([2, 0, 0, 0, 0, 0, 1])
+  expect(
+    viewReport(later, 7, latest?.days ?? []).days.map(({ count }) => count)
+  ).toEqual([2, 0, 0, 0, 0, 0, 1])
 })
 
 test("limits writes per widget and resumes in the next minute", async () => {
@@ -119,4 +121,94 @@ test("limits writes per widget and resumes in the next minute", async () => {
   await expect(
     owner.query(api.widgets.getViews, { widgetId })
   ).resolves.toMatchObject({ total: 301 })
+})
+
+test("legacy counters keep their total and week without inventing earlier history", async () => {
+  vi.useFakeTimers()
+  const today = Date.UTC(2027, 0, 1)
+  vi.setSystemTime(today)
+  const { backend, owner, widgetId } = await setupViews()
+  const days = [0, 5, 8, 0, 0, 1, 2].map((count, index) => ({
+    day: today - (6 - index) * DAY,
+    count,
+  }))
+  await backend.run((ctx) =>
+    ctx.db.insert("widgetViews", {
+      widgetId,
+      minute: today / 60000,
+      minuteCount: 2,
+      total: 908,
+      days,
+    })
+  )
+  const read = () => owner.query(api.widgets.getViews, { widgetId })
+  await backend.mutation(api.widgets.recordView, { widgetId })
+  const upgraded = await read()
+  expect(upgraded?.total).toBe(909)
+  expect(upgraded?.days.map(({ count }) => count)).toEqual([
+    0, 5, 8, 0, 0, 1, 3,
+  ])
+  expect(viewReport(today, 7, upgraded?.days ?? [])).toMatchObject({
+    current: 17,
+    previous: null,
+    change: null,
+  })
+  const nextWeek = today + 7 * DAY
+  vi.setSystemTime(nextWeek)
+  await backend.mutation(api.widgets.recordView, { widgetId })
+  const later = await read()
+  expect(later?.total).toBe(910)
+  expect(viewReport(nextWeek, 7, later?.days ?? [])).toMatchObject({
+    current: 1,
+    previous: 17,
+  })
+})
+
+test("members can compare independent widgets through rename and deletion", async () => {
+  const { backend, owner, projectId, widgetId } = await setupViews()
+  const member = await signInAs(backend)
+  await backend.run((ctx) =>
+    ctx.db.insert("members", {
+      projectId,
+      userId: member.userId,
+      role: "member",
+    })
+  )
+  const second = await owner.mutation(api.widgets.create, {
+    projectId,
+    name: "Docs",
+  })
+  const read = (id: typeof widgetId) =>
+    member.as.query(api.widgets.getViews, { widgetId: id })
+  for (const id of [widgetId, second, second]) {
+    await backend.mutation(api.widgets.recordView, { widgetId: id })
+  }
+  await owner.mutation(api.widgets.rename, { widgetId: second, name: "Guides" })
+  expect((await read(widgetId))?.total).toBe(1)
+  expect((await read(second))?.total).toBe(2)
+  await owner.mutation(api.widgets.remove, { widgetId: second })
+  expect(await read(second)).toBeNull()
+  expect((await read(widgetId))?.total).toBe(1)
+})
+
+test("the first legacy week may include padding before the first view", async () => {
+  const { backend, owner, widgetId } = await setupViews()
+  const today = Math.floor(Date.now() / DAY) * DAY
+  const days = [0, 0, 0, 0, 1, 0, 3].map((count, i) => ({
+    day: today - (6 - i) * DAY,
+    count,
+  }))
+  await backend.run((ctx) =>
+    ctx.db.insert("widgetViews", {
+      widgetId,
+      total: 4,
+      minute: 0,
+      minuteCount: 0,
+      days,
+    })
+  )
+  const read = () => owner.query(api.widgets.getViews, { widgetId })
+  expect(await read()).toEqual({ total: 4, days: days.slice(-3) })
+  await backend.mutation(api.widgets.recordView, { widgetId })
+  expect((await read())?.days.map(({ count }) => count)).toEqual([1, 0, 4])
 })
