@@ -169,6 +169,8 @@ The examples only replace the overview. Navigation stays in the project named in
 
 ### Collecting a testimonial
 
+Members can enable [optional video testimonials](./video-testimonials.md) in Collect.
+
 1. A member shares the project's link, `/c/<slug>`, from the Collect page (or
    the first-run state of the Testimonials page). It takes any number of
    submissions. **Embed form** beside the link shows copyable HTML for
@@ -430,6 +432,7 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
       "company": null,
       "rating": 5,
       "avatarUrl": null,
+      "videoUrl": null,
       "createdAt": "2026-01-02T00:00:00.000Z"
     }
   ]
@@ -441,7 +444,8 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
   caller-supplied filters or pagination. An empty array means no approvals match.
 - Optional fields are always present and `null` when blank. `avatarUrl` is an
   opaque Convex storage URL: it can change, and stops working once the
-  testimonial is deleted, so don't copy it into another store.
+  testimonial is deleted, so don't copy it into another store. An optional
+  `videoUrl` checks approval on every playback request.
 - An unknown or malformed id is `404 {"error":{"code":"widget_not_found"}}`. A
   backend failure is `500 {"error":{"code":"internal_error"}}`, never cached.
 - `Access-Control-Allow-Origin: *` on every response. It is a plain `GET`, so

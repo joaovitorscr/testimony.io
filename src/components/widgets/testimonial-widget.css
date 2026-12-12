@@ -202,3 +202,9 @@
 .tm-root [data-slot="badge"] svg {
   color: var(--tm-accent);
 }
+
+.tm-root video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+}

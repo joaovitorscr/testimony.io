@@ -5,6 +5,7 @@ import { PinIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { RatingStars } from "@/components/rating-stars"
+import { ReviewVideo } from "@/components/review-video"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { getInitials } from "@/lib/format"
@@ -57,6 +58,12 @@ export function TestimonialCard({
           </Badge>
         </div>
 
+        {testimonial.videoUrl && (
+          <ReviewVideo
+            src={testimonial.videoUrl}
+            name={testimonial.customerName}
+          />
+        )}
         <blockquote
           dir="auto"
           className="text-lead leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line text-foreground"

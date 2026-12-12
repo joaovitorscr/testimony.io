@@ -75,6 +75,7 @@ export default defineSchema({
       })
     ),
     isCollecting: v.boolean(),
+    allowVideo: v.optional(v.boolean()),
     thankYou: v.optional(vThankYou),
     submissionEmails: v.optional(v.boolean()),
     guidedQuestions: v.optional(v.array(v.string())),
@@ -117,6 +118,7 @@ export default defineSchema({
     projectId: v.id("projects"),
     ...submissionFields,
     avatarStorageId: v.optional(v.id("_storage")),
+    videoStorageId: v.optional(v.id("_storage")),
     customerConsent: v.optional(
       v.object({
         requestId: v.id("permissionRequests"),

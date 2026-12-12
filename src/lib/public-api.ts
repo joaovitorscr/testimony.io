@@ -27,6 +27,7 @@ export function toV1(
       company: testimonial.customerCompany ?? null,
       rating: testimonial.rating ?? null,
       avatarUrl: testimonial.avatarUrl,
+      videoUrl: testimonial.videoUrl ?? null,
       createdAt: new Date(testimonial._creationTime).toISOString(),
     })),
   }

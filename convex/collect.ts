@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel"
 import { type MutationCtx, mutation, query } from "./_generated/server"
 import { publicBranding } from "./branding"
 import { findProject } from "./lib/access"
+import { videoFile } from "./lib/video"
 import { submissionFields, vThankYou } from "./schema"
 import { emailConfig } from "./submissionEmails"
 import { pendingSubmission } from "./testimonials"
@@ -18,6 +19,7 @@ export const experimental_reuseContext = true
  */
 const rateLimiter = new RateLimiter(components.rateLimiter, {
   submit: { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
+  video: { kind: "token bucket", rate: 20, period: HOUR, capacity: 5 },
   upload: { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
 })
 
@@ -37,7 +39,11 @@ async function requireCollectingProject(ctx: MutationCtx, slug: string) {
   return project
 }
 
-async function limit(ctx: MutationCtx, name: "submit" | "upload", key: string) {
+async function limit(
+  ctx: MutationCtx,
+  name: "submit" | "upload" | "video",
+  key: string
+) {
   const { ok } = await rateLimiter.limit(ctx, name, { key })
   if (!ok) {
     throw new ConvexError(BUSY)
@@ -64,6 +70,7 @@ export const getForm = query({
         name: project.name,
         prompt: project.prompt,
         guidedQuestions: project.guidedQuestions,
+        ...(project.allowVideo && { allowVideo: true }),
       },
     } as const
   },
@@ -110,6 +117,13 @@ export const submit = mutation({
     slug: v.string(),
     ...submissionFields,
     avatarStorageId: v.optional(v.id("_storage")),
+    video: v.optional(
+      v.object({
+        type: v.string(),
+        bytes: v.bytes(),
+        permission: v.literal(true),
+      })
+    ),
     honeypot: v.optional(v.string()),
   },
   returns: v.union(v.null(), vThankYou),
@@ -124,10 +138,24 @@ export const submit = mutation({
     }
     await limit(ctx, "submit", project._id)
 
+    let videoStorageId
+    if (args.video) {
+      if (!project.allowVideo)
+        throw new ConvexError(
+          "This form no longer accepts videos. Remove the video to continue."
+        )
+      await limit(ctx, "video", project._id)
+      const video = videoFile(args.video.type, args.video.bytes)
+      if (!video)
+        throw new ConvexError("Choose a valid MP4 or WebM video up to 6 MB.")
+      videoStorageId = await ctx.storage.store(video)
+    }
+
     const testimonialId = await ctx.db.insert("testimonials", {
       projectId: project._id,
       ...submission,
       avatarStorageId: args.avatarStorageId,
+      videoStorageId,
     })
     await ctx
       .runMutation(internal.webhooks.enqueue, {

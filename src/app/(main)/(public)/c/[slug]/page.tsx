@@ -57,6 +57,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
           projectName={name}
           logoUrl={form.branding?.logoUrl}
           prompt={prompt ?? DEFAULT_PROMPT}
+          allowVideo={form.project.allowVideo}
           guidedQuestions={form.project.guidedQuestions}
         />
       </CollectionSurface>
