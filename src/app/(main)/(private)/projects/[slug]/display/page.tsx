@@ -7,7 +7,7 @@ export default function DisplayPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-8 lg:px-10">
         <PageHeading
           title="Display"
-          description="Choose how approved testimonials look, then paste one snippet into your site."
+          description="Choose which approved testimonials appear and how they look."
         />
         <DisplayEditor />
       </div>

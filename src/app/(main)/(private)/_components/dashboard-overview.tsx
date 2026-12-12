@@ -150,7 +150,7 @@ function MetricsStrip({
         value={formatCappedCount(counts.approved, counts.cap)}
         detail={
           counts.approved > 0
-            ? "Live on your widget and API"
+            ? "Available for your widget"
             : "Nothing published yet"
         }
       />
@@ -449,11 +449,11 @@ export function DashboardContent({
   approved,
   widget,
   recentPending,
-  oldest,
+  widgetQuotes,
   readOnly = false,
 }: {
   readOnly?: boolean
-  oldest?: ApprovedTestimonial[]
+  widgetQuotes?: ApprovedTestimonial[]
   counts: Counts
   approved: ApprovedTestimonial[] | undefined
   widget: Doc<"widgets"> | null | undefined
@@ -461,12 +461,13 @@ export function DashboardContent({
 }) {
   const total = counts.pending + counts.approved + counts.archived
   const rating = approved && computeRating(approved)
-  const preview =
-    widget?.order !== "oldest"
+  const preview = widget?.tagFilter
+    ? widgetQuotes
+    : widget?.order !== "oldest"
       ? approved
       : counts.approved < counts.cap
         ? approved?.slice(-2).reverse()
-        : oldest
+        : widgetQuotes
 
   return (
     <div className="flex flex-col gap-6">
@@ -503,7 +504,9 @@ export function DashboardContent({
             <WidgetSnapshotCard
               widget={widget}
               approved={preview}
-              approvedCount={counts.approved}
+              approvedCount={
+                widget?.tagFilter ? preview.length : counts.approved
+              }
               cap={counts.cap}
             />
           )}
@@ -521,10 +524,15 @@ function LiveDashboardOverview() {
     order: "newest",
   })
   const widget = useQuery(api.widgets.get, { projectId: project._id })
-  const oldest = useQuery(
+  const widgetQuotes = useQuery(
     api.testimonials.listApproved,
-    widget?.order === "oldest" && counts && counts.approved >= counts.cap
-      ? { projectId: project._id, order: "oldest" }
+    widget?.tagFilter ||
+      (widget?.order === "oldest" && counts && counts.approved >= counts.cap)
+      ? {
+          projectId: project._id,
+          order: widget.order,
+          tagFilter: widget.tagFilter,
+        }
       : "skip"
   )
   const pending = useQuery(api.testimonials.list, {
@@ -543,7 +551,7 @@ function LiveDashboardOverview() {
       approved={approved}
       widget={widget}
       recentPending={pending?.page}
-      oldest={oldest}
+      widgetQuotes={widgetQuotes}
     />
   )
 }

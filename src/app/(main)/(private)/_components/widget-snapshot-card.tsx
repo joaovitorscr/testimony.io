@@ -73,6 +73,10 @@ export function WidgetSnapshotCard({
                     showAvatar: widget.showAvatar,
                   }}
                 />
+              ) : widget?.tagFilter ? (
+                <p className="py-4 text-compact text-muted-foreground">
+                  No approved testimonials match the selected tag.
+                </p>
               ) : (
                 <div className="flex flex-col gap-2 py-4">
                   <p className="font-mono text-label tracking-label text-muted-foreground uppercase">
@@ -105,9 +109,11 @@ export function WidgetSnapshotCard({
         <p className="font-mono text-label tracking-wide text-muted-foreground">
           <span className="text-foreground">Widget</span>
           {" · "}
-          {approvedCount > 0
-            ? `${formatCappedCount(approvedCount, cap)} approved`
-            : "waiting for first approval"}
+          {widget?.tagFilter
+            ? `${formatCappedCount(approvedCount, cap)} matching`
+            : approvedCount > 0
+              ? `${formatCappedCount(approvedCount, cap)} approved`
+              : "waiting for first approval"}
         </p>
         <Link
           href={`${basePath}/display`}

@@ -58,8 +58,24 @@ export default defineSchema({
     .index("by_project_and_status", ["projectId", "status"])
     .index("by_avatar", ["avatarStorageId"]),
 
+  testimonialTags: defineTable({
+    projectId: v.id("projects"),
+    testimonialId: v.id("testimonials"),
+    tag: v.string(),
+    status: vStatus,
+    submittedAt: v.number(),
+  })
+    .index("by_testimonial", ["testimonialId"])
+    .index("by_project_tag_status_submitted", [
+      "projectId",
+      "tag",
+      "status",
+      "submittedAt",
+    ]),
+
   widgets: defineTable({
     projectId: v.id("projects"),
     ...widgetSettingsFields,
+    tagFilter: v.optional(v.string()),
   }).index("by_project", ["projectId"]),
 })

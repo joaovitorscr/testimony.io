@@ -22,8 +22,8 @@ import type { Testimonial } from "./testimonial-card"
 type Status = Testimonial["status"]
 
 const DONE: Record<Status, string> = {
-  approved: "Approved. It joins your widget within about a minute.",
-  archived: "Archived. It leaves your widget within about a minute.",
+  approved: "Testimonial approved.",
+  archived: "Testimonial archived.",
   pending: "Moved back to pending.",
 }
 

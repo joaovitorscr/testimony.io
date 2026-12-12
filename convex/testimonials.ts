@@ -8,6 +8,48 @@ import { vStatus } from "./schema";
 
 export const experimental_reuseContext = true;
 
+const MAX_TAGS = 10;
+const WIDGET_LIMIT = 100;
+
+export function normalizeTag(value: string) {
+  const tag = value.trim().replace(/\s+/gu, " ").toLowerCase();
+  if (!tag || tag.includes(",") || tag.length > 32) {
+    throw new ConvexError("Use 1–32 characters per tag, without commas");
+  }
+  return tag;
+}
+
+function tagsFor(ctx: QueryCtx, id: Id<"testimonials">) {
+  return ctx.db
+    .query("testimonialTags")
+    .withIndex("by_testimonial", (q) => q.eq("testimonialId", id))
+    .take(MAX_TAGS);
+}
+
+/** Skip duplicate labels in the index, even when thousands of quotes share a tag. */
+export const listTags = query({
+  args: { projectId: v.id("projects"), after: v.optional(v.string()) },
+  returns: v.object({ tags: v.array(v.string()), hasMore: v.boolean() }),
+  handler: async (ctx, { projectId, after }) => {
+    await requireMember(ctx, projectId);
+    const tags: string[] = [];
+    let cursor = after ?? "";
+    while (true) {
+      const row = await ctx.db
+        .query("testimonialTags")
+        .withIndex("by_project_tag_status_submitted", (q) =>
+          q.eq("projectId", projectId).gt("tag", cursor),
+        )
+        .first();
+      if (!row || tags.length === 50) {
+        return { tags, hasMore: row !== null };
+      }
+      cursor = row.tag;
+      tags.push(cursor);
+    }
+  },
+});
+
 export async function withAvatarUrl(ctx: QueryCtx, testimonial: Doc<"testimonials">) {
   return {
     ...testimonial,
@@ -17,19 +59,45 @@ export async function withAvatarUrl(ctx: QueryCtx, testimonial: Doc<"testimonial
   };
 }
 
+async function taggedApprovals(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  tag: string,
+  direction: "asc" | "desc",
+) {
+  const matches = await ctx.db
+    .query("testimonialTags")
+    .withIndex("by_project_tag_status_submitted", (q) =>
+      q.eq("projectId", projectId).eq("tag", tag).eq("status", "approved"),
+    )
+    .order(direction)
+    .take(WIDGET_LIMIT);
+  const quotes = await Promise.all(
+    matches.map(async ({ testimonialId }) => ctx.db.get("testimonials", testimonialId)),
+  );
+  return quotes.filter(
+    (quote): quote is Doc<"testimonials"> =>
+      quote?.projectId === projectId && quote.status === "approved",
+  );
+}
+
 /** Approved testimonials as the public widget shows them, at most 100. */
 export async function listPublic(
   ctx: QueryCtx,
   projectId: Id<"projects">,
   order: "newest" | "oldest",
+  { tagFilter }: { tagFilter?: string } = {},
 ) {
-  const testimonials = await ctx.db
-    .query("testimonials")
-    .withIndex("by_project_and_status", (q) =>
-      q.eq("projectId", projectId).eq("status", "approved"),
-    )
-    .order(order === "oldest" ? "asc" : "desc")
-    .take(100);
+  const direction = order === "oldest" ? "asc" : "desc";
+  const testimonials = tagFilter
+    ? await taggedApprovals(ctx, projectId, tagFilter, direction)
+    : await ctx.db
+        .query("testimonials")
+        .withIndex("by_project_and_status", (q) =>
+          q.eq("projectId", projectId).eq("status", "approved"),
+        )
+        .order(direction)
+        .take(WIDGET_LIMIT);
   return Promise.all(
     testimonials.map(async (testimonial) => {
       const { avatarUrl } = await withAvatarUrl(ctx, testimonial);
@@ -64,7 +132,13 @@ export const list = query({
     return {
       ...result,
       page: await Promise.all(
-        result.page.map(async (testimonial) => withAvatarUrl(ctx, testimonial)),
+        result.page.map(async (testimonial) => {
+          const [quote, tags] = await Promise.all([
+            withAvatarUrl(ctx, testimonial),
+            tagsFor(ctx, testimonial._id),
+          ]);
+          return { ...quote, tags: tags.map(({ tag }) => tag) };
+        }),
       ),
     };
   },
@@ -97,10 +171,16 @@ export const counts = query({
 
 /** Approved testimonials as the widget shows them. Used by the preview. */
 export const listApproved = query({
-  args: { projectId: v.id("projects"), order: v.union(v.literal("newest"), v.literal("oldest")) },
-  handler: async (ctx, { projectId, order }) => {
+  args: {
+    projectId: v.id("projects"),
+    order: v.union(v.literal("newest"), v.literal("oldest")),
+    tagFilter: v.optional(v.string()),
+  },
+  handler: async (ctx, { projectId, order, tagFilter }) => {
     await requireMember(ctx, projectId);
-    return listPublic(ctx, projectId, order);
+    return listPublic(ctx, projectId, order, {
+      tagFilter: tagFilter === undefined ? undefined : normalizeTag(tagFilter),
+    });
   },
 });
 
@@ -113,12 +193,42 @@ async function getOwnedTestimonial(ctx: MutationCtx, id: Id<"testimonials">) {
   return testimonial;
 }
 
+export const setTags = mutation({
+  args: { id: v.id("testimonials"), tags: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { id, tags }) => {
+    const quote = await getOwnedTestimonial(ctx, id);
+    const next = new Set(tags.map(normalizeTag));
+    if (next.size > MAX_TAGS) {
+      throw new ConvexError(`Use up to ${MAX_TAGS} tags per testimonial`);
+    }
+    for (const row of await tagsFor(ctx, id)) {
+      if (!next.delete(row.tag)) {
+        await ctx.db.delete("testimonialTags", row._id);
+      }
+    }
+    for (const tag of next) {
+      await ctx.db.insert("testimonialTags", {
+        projectId: quote.projectId,
+        testimonialId: id,
+        tag,
+        status: quote.status,
+        submittedAt: quote._creationTime,
+      });
+    }
+    return null;
+  },
+});
+
 /** Moves a testimonial between pending, approved (public), and archived. */
 export const setStatus = mutation({
   args: { id: v.id("testimonials"), status: vStatus },
   returns: v.null(),
   handler: async (ctx, { id, status }) => {
     await getOwnedTestimonial(ctx, id);
+    for (const row of await tagsFor(ctx, id)) {
+      await ctx.db.patch("testimonialTags", row._id, { status });
+    }
     await ctx.db.patch("testimonials", id, { status });
     return null;
   },
@@ -135,6 +245,9 @@ export const remove = mutation({
     }
     if (testimonial.avatarStorageId) {
       await ctx.storage.delete(testimonial.avatarStorageId);
+    }
+    for (const row of await tagsFor(ctx, id)) {
+      await ctx.db.delete("testimonialTags", row._id);
     }
     await ctx.db.delete("testimonials", id);
     return null;

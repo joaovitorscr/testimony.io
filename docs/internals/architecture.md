@@ -1,7 +1,7 @@
 # Architecture
 
 Testimony.io collects customer testimonials through one shareable link per
-project, lets the team approve them, and shows the approved ones in an
+project, lets the team approve them, and displays matching approvals in an
 embeddable widget or through a public JSON API.
 
 ## Stack
@@ -59,10 +59,11 @@ Defined in `convex/schema.ts`.
 | `projects`     | A product or site. `slug` is unique and fixed at creation; `isCollecting` and `prompt` drive `/c/<slug>`. |
 | `members`      | Who can access a project, with a role (`owner` or `member`).                                              |
 | `testimonials` | A submission: text, optional rating, customer details, avatar in file storage, and `status`.              |
-| `widgets`      | One per project: display settings. Its id is the public key of the embed.                                 |
+| `testimonialTags` | Private tag assignments indexed by testimonial and by project, tag, status and submission time. |
+| `widgets`      | One per project. Its id is the public key of the embed. It stores display settings and an optional tag.  |
 
 A testimonial's `status` is `pending` until a member reviews it, then
-`approved` (shown by the widget) or `archived` (kept, shown nowhere). The
+`approved` (eligible for the widget) or `archived` (kept, shown nowhere). The
 dashboard approves and archives; Undo moves it back to where it was. Only
 archived testimonials can be deleted.
 
@@ -83,8 +84,8 @@ Public functions are limited to what anonymous visitors need:
 - `collect.getForm`, `collect.generateAvatarUploadUrl`, and `collect.submit`,
   keyed by the project slug and refused while the project is paused.
 - `widgets.getPublic`, which returns only approved testimonials and display
-  settings. They are public by design, so any site may embed a widget or call
-  the public API, with no key or domain list. The widget id identifies a
+  settings. It excludes tag names and the filter. Any site may embed a widget
+  or call the public API, with no key or domain list. The widget id identifies a
   widget; it is not a secret.
 
 The embed and `/api/v1/` sit outside `src/proxy.ts`, so their responses never
@@ -131,8 +132,9 @@ automatically and the preview shows them before they save.
 
 The dashboard shows the newest four pending submissions and the newest three
 approvals. The average covers rated testimonials among the newest 100 approvals.
-The widget snapshot reuses those results below the count cap. At the cap, an
-oldest-first widget loads its own results without blocking review. Desktop
+An unfiltered widget snapshot reuses those results unless it needs the oldest
+approvals at the count cap. A filtered snapshot loads its own matches. Neither
+changes the project metrics or recent approvals. Desktop
 sidebar state persists in the `sidebar_state` cookie and is read by the
 private layout.
 
@@ -174,11 +176,24 @@ records together. It fetches the next page near the end of the visible results
 and continues paging when the filtered results fit on screen. It only reports no
 matches after exhausting the tab.
 
+Members can edit up to 10 comma-separated tags per testimonial in any tab.
+Tags are lowercased, trimmed, limited to 32 characters and deduplicated after
+collapsing whitespace. Each assignment stores the quote's submission time and
+status. Review mutations update the status or delete the assignments in the
+same transaction as the quote. The member-only tag picker skips duplicates by
+seeking past each distinct tag in the project index.
+
 ### Embedding the widget
 
 The Display page edits the widget settings next to a live preview that uses
 the same renderer as the embed (`src/components/widgets/`). Underneath is the
 snippet: an iframe of `/embed/<widgetId>` and `public/embed.js`.
+
+Display defaults to all approvals. Selecting one tag saves `widgets.tagFilter`
+separately from appearance settings. Both previews, the embed and the JSON API
+use `listPublic` to select approvals in submission order before taking up to
+100. A saved tag with no matches returns no testimonials, even if nobody uses
+the tag anymore. Clear it to show all approvals again.
 
 - `/embed/<widgetId>` is a Server Component under the `(embed)` route group
   with its own minimal root layout. It is statically cached per widget and
@@ -222,8 +237,8 @@ reads `widgets.getPublic` uncached and maps it in `src/lib/public-api.ts`:
 ```
 
 - Approved testimonials only, at most 100, in the widget's order (newest or
-  oldest first). No pagination or filters. An empty array means the widget has
-  nothing approved yet.
+  oldest first). The widget's saved tag applies before the limit. There are no
+  caller-supplied filters or pagination. An empty array means no approvals match.
 - Optional fields are always present and `null` when blank. `avatarUrl` is an
   opaque Convex storage URL: it can change, and stops working once the
   testimonial is deleted, so don't copy it into another store.
@@ -255,7 +270,8 @@ Revisit one only with a concrete user need.
   changed it would break every link already sent.
 - **`status` instead of `isApproved` and `isFeatured`.** Two booleans couldn't
   tell "not reviewed" from "decided against", and Featured changed nothing on
-  the page. Curated subsets (featured, per-page selections) wait for demand.
+  the page. The optional widget tag narrows the approved set without changing
+  review status.
 - **No domain allow-list, no publishable key.** Approved testimonials are
   public by design. Referer and Origin checks only bind browsers, broke
   localhost, previews, and `no-referrer` sites, and made a new widget show
