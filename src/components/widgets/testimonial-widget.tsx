@@ -1,22 +1,37 @@
-"use client"
-
+import { StarIcon } from "lucide-react"
 import type { CSSProperties } from "react"
 
-import type { WidgetSettings, WidgetTestimonial } from "./types"
+import { Badge } from "@/components/ui/badge"
+import { computeRating } from "@/lib/rating"
 
 import "./testimonial-widget.css"
-import { WidgetCard } from "./widget-card"
+import type { WidgetProps } from "./types"
+import { WidgetCards } from "./widget-cards"
 
 const HEX = /^#[\da-f]{6}$/iu
 
-/** The embeddable list or grid of testimonial cards. */
-export function TestimonialWidget({
-  testimonials,
-  settings,
-}: {
-  testimonials: WidgetTestimonial[]
-  settings: WidgetSettings
-}) {
+function RatingBadge({ testimonials, settings }: WidgetProps) {
+  const rating = settings.showRating ? computeRating(testimonials) : null
+  const count = rating?.count ?? testimonials.length
+  const label = rating ? "rating" : "testimonial"
+
+  return (
+    <Badge variant="outline">
+      {rating && (
+        <span>
+          <StarIcon aria-hidden="true" size={16} fill="currentColor" />
+          {rating.average.toFixed(1)} / 5
+        </span>
+      )}
+      <span>{`${count} ${label}${count === 1 ? "" : "s"}`}</span>
+    </Badge>
+  )
+}
+
+export function TestimonialWidget({ testimonials, settings }: WidgetProps) {
+  if (testimonials.length === 0) {
+    return null
+  }
   const accent = HEX.test(settings.accentColor)
     ? settings.accentColor
     : "#626778"
@@ -27,13 +42,18 @@ export function TestimonialWidget({
       data-theme={settings.theme}
       data-layout={settings.layout}
     >
-      {testimonials.map((testimonial) => (
-        <WidgetCard
-          key={testimonial._id}
-          testimonial={testimonial}
+      {settings.layout === "badge" ? (
+        <RatingBadge testimonials={testimonials} settings={settings} />
+      ) : (
+        <WidgetCards
+          testimonials={
+            settings.layout === "single"
+              ? testimonials.slice(0, 1)
+              : testimonials
+          }
           settings={settings}
         />
-      ))}
+      )}
     </div>
   )
 }

@@ -44,6 +44,61 @@ describe("public widget", () => {
     })
   })
 
+  test.each([
+    "grid",
+    "list",
+    "carousel",
+    "single",
+    "masonry",
+    "badge",
+  ] as const)(
+    "saves %s on the existing widget without narrowing its public data",
+    async (layout) => {
+      expect.hasAssertions()
+      const backend = setupBackend()
+      const { owner, projectId, widgetId } = await projectWithWidget(backend)
+      await backend.run(async (ctx) => {
+        for (const customerName of ["Ada", "Lin"]) {
+          await ctx.db.insert("testimonials", {
+            projectId,
+            customerName,
+            text: review.text,
+            status: "approved",
+          })
+        }
+      })
+      const settings = {
+        ...DEFAULT_WIDGET_SETTINGS,
+        layout,
+        theme: "auto",
+      } as const
+      await owner.as.mutation(api.widgets.updateSettings, {
+        widgetId,
+        settings,
+      })
+      const widget = await backend.query(api.widgets.getPublic, { widgetId })
+      expect(widget).toMatchObject({
+        settings,
+        testimonials: [{ customerName: "Lin" }, { customerName: "Ada" }],
+      })
+      await expect(
+        backend.query(api.widgets.getWall, { slug: "acme" })
+      ).resolves.toStrictEqual({ projectName: "Acme", ...widget })
+    }
+  )
+
+  test("rejects unknown layouts", async () => {
+    expect.hasAssertions()
+    const backend = setupBackend()
+    const { owner, widgetId } = await projectWithWidget(backend)
+    await expect(
+      owner.as.mutation(api.widgets.updateSettings, {
+        widgetId,
+        settings: { ...DEFAULT_WIDGET_SETTINGS, layout: "unknown" as never },
+      })
+    ).rejects.toThrow("unknown")
+  })
+
   test("shows approved testimonials only, in the chosen order", async () => {
     expect.hasAssertions()
     const backend = setupBackend()

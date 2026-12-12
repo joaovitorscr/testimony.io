@@ -30,6 +30,10 @@ export async function generateMetadata({ params }: PageProps<"/wall/[slug]">) {
 export default async function WallPage({ params }: PageProps<"/wall/[slug]">) {
   const { slug } = await params
   const { projectName, settings, testimonials } = await getWall(slug)
+  const layout =
+    settings.layout === "list" || settings.layout === "masonry"
+      ? settings.layout
+      : "grid"
   return (
     <main
       data-wall-theme={settings.theme}
@@ -38,7 +42,7 @@ export default async function WallPage({ params }: PageProps<"/wall/[slug]">) {
       <div
         className={cn(
           "mx-auto flex flex-col gap-8 [--tm-font:var(--font-geist)]",
-          settings.layout === "list" ? "max-w-2xl" : "max-w-6xl"
+          layout === "list" ? "max-w-2xl" : "max-w-6xl"
         )}
       >
         <header className="flex flex-col gap-2 text-center">
@@ -55,7 +59,10 @@ export default async function WallPage({ params }: PageProps<"/wall/[slug]">) {
         {testimonials.length === 0 ? (
           <p className="text-center text-sm opacity-70">No testimonials yet.</p>
         ) : (
-          <TestimonialWidget testimonials={testimonials} settings={settings} />
+          <TestimonialWidget
+            testimonials={testimonials}
+            settings={{ ...settings, layout }}
+          />
         )}
       </div>
     </main>

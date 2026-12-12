@@ -32,6 +32,7 @@ import {
   formatShortDate,
   getInitials,
 } from "@/lib/format"
+import { computeRating, type RatingSummary } from "@/lib/rating"
 import { cn } from "@/lib/utils"
 
 import { PendingQueueCard } from "./pending-queue-card"
@@ -40,26 +41,6 @@ import { WidgetSnapshotCard } from "./widget-snapshot-card"
 type Counts = FunctionReturnType<typeof api.testimonials.counts>
 type ApprovedTestimonial = Omit<Testimonial, "status" | "projectId" | "tags">
 type Preview = FunctionReturnType<typeof api.testimonials.listApproved>
-
-interface RatingSummary {
-  average: number
-  count: number
-}
-
-function computeRating(approved: ApprovedTestimonial[]): RatingSummary | null {
-  let sum = 0
-  let count = 0
-  for (const item of approved) {
-    if (item.rating !== undefined) {
-      sum += item.rating
-      count += 1
-    }
-  }
-  if (count === 0) {
-    return null
-  }
-  return { average: Math.round((sum / count) * 10) / 10, count }
-}
 
 function MetricCard<T extends string>({
   href,
@@ -522,7 +503,7 @@ function LiveDashboardOverview() {
           projectId: project._id,
           order: widget.order,
           tagFilter: widget.tagFilter,
-          snapshot: true,
+          snapshot: widget.layout !== "badge" && widget.layout !== "carousel",
         }
       : "skip"
   )

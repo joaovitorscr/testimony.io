@@ -19,7 +19,14 @@ export const submissionFields = {
 }
 
 export const widgetSettingsFields = {
-  layout: v.union(v.literal("list"), v.literal("grid")),
+  layout: v.union(
+    v.literal("grid"),
+    v.literal("list"),
+    v.literal("carousel"),
+    v.literal("single"),
+    v.literal("masonry"),
+    v.literal("badge")
+  ),
   order: v.union(v.literal("newest"), v.literal("oldest")),
   theme: v.union(v.literal("light"), v.literal("dark"), v.literal("auto")),
   accentColor: v.string(),

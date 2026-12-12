@@ -113,3 +113,92 @@
   height: 100%;
   object-fit: cover;
 }
+
+.tm-root[data-layout="masonry"] {
+  columns: 3 13rem;
+  column-gap: 12px;
+}
+.tm-root[data-layout="masonry"] figure {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+.tm-root[data-layout="single"] figure,
+.tm-root[data-layout="carousel"] section {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+.tm-root[data-layout="single"] blockquote {
+  font-size: 21px;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+.tm-root .tm-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px auto 12px;
+  background: var(--tm-bg);
+  border-radius: 9999px;
+  color: var(--tm-fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tm-root .tm-controls button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--tm-border);
+  border-radius: 50%;
+  background: var(--tm-bg);
+  color: var(--tm-fg);
+  cursor: pointer;
+}
+.tm-root .tm-controls button:hover {
+  border-color: var(--tm-muted);
+}
+.tm-root .tm-controls button:focus-visible {
+  outline: 2px solid var(--tm-fg);
+  outline-offset: 2px;
+}
+.tm-root .tm-controls > span {
+  min-width: 5em;
+  text-align: center;
+}
+.tm-root [data-slot="badge"] {
+  display: flex;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--tm-border);
+  border-radius: 2px;
+  background: var(--tm-bg);
+  color: var(--tm-muted);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: inherit;
+}
+.tm-root [data-slot="badge"] > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tm-fg);
+  font-weight: 500;
+}
+.tm-root [data-slot="badge"] svg {
+  color: var(--tm-accent);
+}

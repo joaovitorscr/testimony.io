@@ -130,14 +130,17 @@ and their previews follow the viewing device.
 
 Signed-in users with no project at `/` go to `/onboarding`. Creating a project
 opens its own dashboard. Widget
-settings are `layout` (grid or list), `order` (newest or oldest), `theme`
-(light, dark, auto), `accentColor`, `showRating`, and `showAvatar`; they save
-automatically and the preview shows them before they save.
+settings are `layout` (grid, list, carousel, single, masonry or badge),
+`order` (newest or oldest), `theme` (light, dark, auto), `accentColor`,
+`showRating` and `showAvatar`. Settings save automatically and the preview
+shows them before they save.
 
 The dashboard shows the newest four pending submissions and the newest three
 approvals. The average covers rated testimonials among the newest 100 approvals.
 The widget snapshot requests the first two quotes in public display order
-separately. Tags and pins leave the average and recent approvals unchanged.
+separately. Carousel and badge snapshots use the full widget selection so the
+slide count and rating match the embed. Tags and pins leave the dashboard
+metrics and recent approvals unchanged.
 Desktop sidebar state persists in the `sidebar_state` cookie and is read by the
 private layout.
 
@@ -234,17 +237,24 @@ first 100 enters the widget without scanning the project.
 - `embed.js` resizes every widget iframe on the page from those messages,
   checking the sender's origin and window. Without the script the iframe keeps
   the height in its style attribute and scrolls.
-- The widget renders up to 100 approved quotes in the initial HTML. Its client
-  component receives the quote data so the server component payload stays
-  small. Cards share a stylesheet scoped to `.tm-root`, with the theme and
-  accent as CSS variables. The grid wraps cards to the available width.
+- The renderer receives up to 100 matching approvals. Cards share a stylesheet
+  scoped to `.tm-root`, with the theme and accent as CSS variables. Grid wraps
+  across rows, list stacks cards and masonry flows down responsive columns.
+- Single quote shows the first match. Carousel starts there and changes only
+  on a button press or a left or right arrow key with a control focused.
+  One quote needs no controls.
+- The rating badge averages only rated matches and shows the number of
+  ratings. With no ratings or with ratings hidden, it shows the number of
+  matching testimonials. An empty selection leaves the embed empty.
 
 ### Sharing the Wall of Love
 
 Display links to `/wall/<slug>`, a standalone page with the project name and
-the same cards, settings and 60-second revalidation as the embed. It shows
-an empty message when no approvals match. Unknown slugs return 404. Renaming
-the project keeps the link stable, and pausing collection leaves the wall up.
+the same selection, appearance and 60-second revalidation as the embed.
+Carousel, single quote and badge use a grid on the wall so visitors can read
+every matching quote. The wall shows an empty message when no approvals match.
+Unknown slugs return 404. Renaming the project keeps the link stable, and
+pausing collection leaves the wall up.
 
 ### Public API (v1)
 
