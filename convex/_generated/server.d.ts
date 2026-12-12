@@ -35,6 +35,7 @@ type Env = {
   readonly AUTH_GITHUB_CLIENT_SECRET: string;
   readonly AUTH_GOOGLE_CLIENT_ID: string;
   readonly AUTH_GOOGLE_CLIENT_SECRET: string;
+  readonly EMAIL_CAMPAIGNS: "true" | undefined;
   readonly RESEND_API_KEY: string | undefined;
   readonly RESEND_FROM: string | undefined;
   readonly SITE_URL: string | undefined;

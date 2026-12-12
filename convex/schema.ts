@@ -1,3 +1,4 @@
+import { vEmailId } from "@convex-dev/resend"
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
@@ -98,6 +99,34 @@ export default defineSchema({
     secret: v.string(),
     lastAttempt: v.optional(lastAttempt),
   }).index("by_project", ["projectId"]),
+
+  campaigns: defineTable({
+    projectId: v.id("projects"),
+    permissionConfirmedBy: v.id("users"),
+    projectName: v.string(),
+    sendAt: v.number(),
+    remaining: v.array(v.string()),
+    pending: v.array(
+      v.object({
+        recipientId: v.id("campaignRecipients"),
+        emailId: vEmailId,
+      })
+    ),
+    accepted: v.number(),
+    failed: v.number(),
+    skipped: v.number(),
+    canceled: v.number(),
+    step: v.number(),
+  }).index("by_project", ["projectId"]),
+
+  campaignRecipients: defineTable({
+    projectId: v.id("projects"),
+    addressHash: v.bytes(),
+    token: v.string(),
+    optedOut: v.boolean(),
+  })
+    .index("by_project_and_hash", ["projectId", "addressHash"])
+    .index("by_token", ["token"]),
 
   members: defineTable({
     projectId: v.id("projects"),

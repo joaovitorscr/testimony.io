@@ -18,6 +18,7 @@ const app = defineApp({
     SITE_URL: v.optional(v.string()),
     RESEND_API_KEY: v.optional(v.string()),
     RESEND_FROM: v.optional(v.string()),
+    EMAIL_CAMPAIGNS: v.optional(v.literal("true")),
     /** Turns on email + password accounts on development deployments. */
     AUTH_DEV_PASSWORD: v.optional(v.literal("true")),
   },
