@@ -62,12 +62,14 @@ function CampaignCard() {
     <Card>
       <CardHeader>
         <CardTitle>Email campaigns</CardTitle>
-        <CardDescription>
-          {data
-            ? (unavailable ??
-              "Invite customers to leave a testimonial using your collection link.")
-            : "Checking email settings…"}
-        </CardDescription>
+        {(!campaign || unavailable) && (
+          <CardDescription>
+            {data
+              ? (unavailable ??
+                "Invite customers to leave a testimonial using your collection link.")
+              : "Checking email settings…"}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -137,9 +139,6 @@ function CampaignDialog({ link }: { link: string }) {
               try {
                 await create({ projectId: project._id, ...args })
                 setOpen(false)
-                toast.success(
-                  args.sendAt ? "Campaign scheduled" : "Campaign queued"
-                )
               } catch (cause) {
                 toast.error(
                   cause instanceof ConvexError
