@@ -6,6 +6,17 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 type Ctx = QueryCtx | MutationCtx;
 
+/** Look up a public project by its exact, stable slug. */
+export async function findProject(ctx: Ctx, slug: string) {
+  if (slug.length === 0 || slug.length > 50) {
+    return null;
+  }
+  return ctx.db
+    .query("projects")
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .unique();
+}
+
 export async function requireUserId(ctx: Ctx): Promise<Id<"users">> {
   const userId = await getAuthUserId(ctx);
   if (userId === null) {
